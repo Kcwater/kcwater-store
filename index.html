@@ -1472,11 +1472,6 @@ function getLocalizedText(text, lang) {
       }
       setSafeText('txtCatalogAll', d.catAll);
       setSafeText('catBtn_ALL', d.catAll);
-      setSafeText('catBtn_BARREL', (lang === 'km' ? '💧 ទឹកធុង ២០L' : (lang === 'zh' ? '💧 20L 大桶水' : '💧 20L Barrels')));
-      setSafeText('catBtn_PACK', (lang === 'km' ? '📦 ទឹកយួរ / ដប' : (lang === 'zh' ? '📦 瓶装/提装' : '📦 Bottled Packs')));
-      setSafeText('catBtn_GROCERY', (lang === 'km' ? '🍚 ស្បៀង & គ្រឿងទេស' : (lang === 'zh' ? '🍚 粮油副食' : '🍚 Food & Groceries')));
-      setSafeText('catBtn_HOUSEHOLD', (lang === 'km' ? '🧻 របស់ប្រើប្រាស់' : (lang === 'zh' ? '🧻 日常百货' : '🧻 Daily Essentials')));
-      setSafeText('catBtn_EQUIP', (lang === 'km' ? '🛢️ បរិក្ខារ / ជើងទម្រ' : (lang === 'zh' ? '🛢️ 支架配件' : '🛢️ Equipment & Stands')));
 
       setSafeText('modalBadge', d.modalBadge);
       setSafeText('modalQtyLabel', d.modalQty);
@@ -1623,8 +1618,15 @@ function getLocalizedText(text, lang) {
 async function loadStoreOnlineProducts() {
   var grid = document.getElementById('catalogGrid');
 
-  // 🚀 ១. ស្រង់ទំនិញពី Cache ក្នុងទូរស័ព្ទមកបង្ហាញភ្លាមៗក្នុង 0.05 វិនាទី (គ្មានការវិលកង់ Spinner យូរទៀតទេ!)
+  // 🚀 ១. ស្រង់ទំនិញ & ឈ្មោះប្រភេទពី Cache ក្នុងទូរស័ព្ទមកបង្ហាញភ្លាមៗក្នុង 0.05 វិនាទី
   try {
+    var cachedCats = localStorage.getItem('kc_cached_categories');
+    if (cachedCats) {
+      var parsedCachedCats = JSON.parse(cachedCats);
+      if (Array.isArray(parsedCachedCats) && parsedCachedCats.length > 0) {
+        DYNAMIC_STORE_CATEGORIES = parsedCachedCats;
+      }
+    }
     var cachedCatalog = localStorage.getItem('kc_cached_catalog');
     if (cachedCatalog) {
       STORE_CATALOG = JSON.parse(cachedCatalog);
@@ -1663,6 +1665,17 @@ async function loadStoreOnlineProducts() {
     var setMap = {};
     setList.forEach(function(r) { setMap[r.key] = r.value; });
     window.__kcCachedSettingsMap = setMap;
+
+    // 📂 ទាញឈ្មោះប្រភេទថ្មី (Store_Categories) មកប្រើភ្លាមៗមុនបង្ហាញប៊ូតុង
+    if (setMap['Store_Categories']) {
+      try {
+        var freshCats = JSON.parse(setMap['Store_Categories']);
+        if (Array.isArray(freshCats) && freshCats.length > 0) {
+          DYNAMIC_STORE_CATEGORIES = freshCats;
+          localStorage.setItem('kc_cached_categories', JSON.stringify(freshCats));
+        }
+      } catch(catErr) {}
+    }
 
     // 💵 អត្រាប្តូរប្រាក់ស្តង់ដារ
     exchangeRateUSD = parseFloat(setMap['Exchange_Rate_USD'] || 4100);
