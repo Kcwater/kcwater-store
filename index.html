@@ -19,6 +19,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>KC WATER - ទឹកពិសាបរិសុទ្ធ ខេ ស៊ី (ប៉ោយប៉ែត)</title>
+  <script>
+    window.__deferredPwaPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.__deferredPwaPrompt = e;
+    });
+  </script>
 
  <!-- 📲 PWA & Standalone App Tags (គាំទ្រទាំង Android និង iPhone ១០០%) -->
   <link rel="manifest" href="manifest.json">
