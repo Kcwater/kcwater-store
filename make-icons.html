@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8">
+  <title>បង្កើតរូប Logo PNG - KC WATER</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 30px; background: #f1f5f9; }
+    .box { display: inline-block; background: #fff; padding: 20px; border-radius: 20px; margin: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+    canvas { border-radius: 20px; display: block; margin: 10px auto; }
+    button { padding: 12px 22px; font-size: 14px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; background: #15803d; color: #fff; margin: 6px; }
+    .btn-blue { background: #0284c7; }
+    .btn-all { background: #0f172a; font-size: 16px; padding: 14px 28px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <h2>🎨 បង្កើតរូប Logo PNG សម្រាប់ដំឡើង App (គ្មានរូប Google)</h2>
+  <p>ចុចប៊ូតុងខ្មៅខាងក្រោម ដើម្បីទាញយករូបទាំង ៤ (បើ Chrome សួរ Allow multiple downloads សូមចុច Allow)</p>
+  <button class="btn-all" onclick="downloadAll()">📥 ទាញយករូប PNG ទាំង ៤ ឥឡូវនេះ</button>
+  <br>
+  <div class="box">
+    <b>KC POS (បៃតង 💧)</b>
+    <canvas id="cPos192" width="192" height="192"></canvas>
+    <button onclick="dl('cPos192','pos-icon-192.png')">ទាញយក pos-icon-192.png</button><br>
+    <button onclick="dl('cPos512','pos-icon-512.png')">ទាញយក pos-icon-512.png</button>
+    <canvas id="cPos512" width="512" height="512" style="display:none"></canvas>
+  </div>
+  <div class="box">
+    <b>KC MART (ខៀវ 🛒)</b>
+    <canvas id="cMart192" width="192" height="192"></canvas>
+    <button class="btn-blue" onclick="dl('cMart192','mart-icon-192.png')">ទាញយក mart-icon-192.png</button><br>
+    <button class="btn-blue" onclick="dl('cMart512','mart-icon-512.png')">ទាញយក mart-icon-512.png</button>
+    <canvas id="cMart512" width="512" height="512" style="display:none"></canvas>
+  </div>
+  <script>
+    function drawPos(id, size) {
+      var ctx = document.getElementById(id).getContext('2d');
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 0, size, size);
+      ctx.save();
+      ctx.scale(size / 512, size / 512);
+      ctx.beginPath();
+      ctx.moveTo(256, 125);
+      ctx.bezierCurveTo(256, 125, 176, 245, 176, 305);
+      ctx.arc(256, 305, 80, Math.PI, 0, true);
+      ctx.bezierCurveTo(336, 245, 256, 125, 256, 125);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+    }
+    function drawMart(id, size) {
+      var ctx = document.getElementById(id).getContext('2d');
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, 0, size, size);
+      ctx.save();
+      ctx.scale(size / 512, size / 512);
+      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(140, 168); ctx.lineTo(180, 168); ctx.lineTo(216, 288); ctx.lineTo(354, 288);
+      ctx.lineWidth = 24; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(188, 196); ctx.lineTo(382, 196); ctx.lineTo(356, 284); ctx.lineTo(214, 284);
+      ctx.closePath();
+      ctx.fill(); ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(230, 346, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(340, 346, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    drawPos('cPos192', 192); drawPos('cPos512', 512);
+    drawMart('cMart192', 192); drawMart('cMart512', 512);
+    function dl(id, name) {
+      var a = document.createElement('a');
+      a.download = name;
+      a.href = document.getElementById(id).toDataURL('image/png');
+      a.click();
+    }
+    function downloadAll() {
+      var list = [
+        ['cPos192','pos-icon-192.png'],
+        ['cPos512','pos-icon-512.png'],
+        ['cMart192','mart-icon-192.png'],
+        ['cMart512','mart-icon-512.png']
+      ];
+      list.forEach(function(item, i) {
+        setTimeout(function() { dl(item[0], item[1]); }, i * 400);
+      });
+    }
+  </script>
+</body>
+</html>
