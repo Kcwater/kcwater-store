@@ -1207,7 +1207,7 @@ function switchDebtorsTab(tab) {
 async function fetchDebtorsListFromSupabase() {
   try {
     const [unpaidRes, settleRes] = await Promise.all([
-      supabaseClient.from('transactions').select('customer_name, total').eq('status', 'Unpaid'),
+      supabaseClient.from('transactions').select('customer_name, total, paid_khr').eq('status', 'Unpaid'),
       supabaseClient.from('settlements').select('id, customer_name, balance_khr').order('id', { ascending: false })
     ]);
 
@@ -1215,12 +1215,16 @@ async function fetchDebtorsListFromSupabase() {
     var settles = settleRes.data || [];
     var map = {};
 
-    // ១. បូកជើងទឹកដកថ្មីដែលមិនទាន់ទូទាត់ (Unpaid)
+    // ១. បូកជើងទឹកដកថ្មីដែលមិនទាន់ទូទាត់ (រួមទាំង Walk-in & ភ្ញៀវនៅកន្លែងមានឈ្មោះ ដោយដកប្រាក់បង់មុនចេញ)
     unpaids.forEach(function(u) {
       var c = (u.customer_name || "").trim();
-      if (c && c !== "Walk-in") {
+      if (c) {
         var tot = parseFloat(u.total || 0);
-        map[c] = (map[c] || 0) + tot;
+        var paidPart = parseFloat(u.paid_khr || 0);
+        var remainUnpaid = Math.max(0, tot - paidPart);
+        if (remainUnpaid > 0) {
+          map[c] = (map[c] || 0) + remainUnpaid;
+        }
       }
     });
 
@@ -1228,14 +1232,14 @@ async function fetchDebtorsListFromSupabase() {
     var latestSeen = {};
     settles.forEach(function(s) {
       var c = (s.customer_name || "").trim();
-      if (c && c !== "Walk-in" && !latestSeen[c]) {
+      if (c && !latestSeen[c]) {
         latestSeen[c] = true;
         var oldBal = parseFloat(s.balance_khr || 0);
         if (oldBal > 0) {
           map[c] = (map[c] || 0) + oldBal;
         }
       }
-    });
+    });;
 
     var grandTotal = 0;
     allDebtorsCache = [];
