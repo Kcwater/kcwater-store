@@ -1789,8 +1789,58 @@ async function settleDepotDebtAction(depotId, remainingDebt, depotName) {
       }
     } catch(tgE) {}
 
-    // ង. បង្ហាញផ្ទាំង kcAlert ជោគជ័យ
-    if (typeof kcAlert === 'function') {
+    // ង. រៀបចំសារ និងបង្ហាញផ្ទាំងជូនដំណឹង + ប៊ូតុងផ្ញើ Telegram ទៅម្ចាស់ដេប៉ូផ្ទាល់
+    var info = (typeof cachedDepotDebtsBreakdown !== 'undefined' && cachedDepotDebtsBreakdown[depotId]) ? cachedDepotDebtsBreakdown[depotId] : null;
+    var depotObj = (info && info.depot) ? info.depot : ((typeof activePartnerDepots !== 'undefined') ? activePartnerDepots.find(function(x) { return x.id === depotId; }) : null);
+    var cleanDepotPhone = depotObj ? String(depotObj.phone || '').replace(/[^0-9]/g, '') : '';
+    var newRemainingDebt = Math.max(0, parseFloat(remainingDebt || 0) - paidAmount);
+
+    if (cleanDepotPhone && typeof kcConfirm === 'function') {
+      var dateKhDepot = new Date().toLocaleString('km-KH', {
+        timeZone: 'Asia/Phnom_Penh',
+        dateStyle: 'short',
+        timeStyle: 'short'
+      });
+      var depotOwnerTgMsg = "💵 [KC WATER - ជូនដំណឹងការទូទាត់ប្រាក់រួចរាល់]\n" +
+                            "🏪 ដេប៉ូ៖ " + depotName + "\n" +
+                            "🕒 ម៉ោង៖ " + dateKhDepot + "\n" +
+                            "━━━━━━━━━━━━━━━━━━━━\n" +
+                            "📌 បំណុលមុនទូទាត់៖ ៛ " + Number(remainingDebt).toLocaleString() + "\n" +
+                            "✅ ប្រាក់បានទូទាត់សងលើកនេះ៖ ៛ " + Number(paidAmount).toLocaleString() + "\n" +
+                            (newRemainingDebt > 0
+                              ? ("🔴 បំណុលនៅសល់៖ ៛ " + Number(newRemainingDebt).toLocaleString() + "\n")
+                              : "🎉 ស្ថានភាព៖ ទូទាត់ដាច់រួចរាល់ (សល់ 0 ៛) ✅\n") +
+                            "━━━━━━━━━━━━━━━━━━━━\n" +
+                            "✍️ អ្នកទូទាត់៖ " + (currentUser.fullName || "Admin") + "\n" +
+                            "🙏 សូមបងជួយពិនិត្យទទួលប្រាក់ផង អរគុណ!";
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(depotOwnerTgMsg);
+        }
+      } catch(cErr) {}
+
+      var sendTgToDepot = await kcConfirm({
+        title: "ទូទាត់ជោគជ័យ! 🎉",
+        message: "បានកត់ត្រាការសងប្រាក់ចំនួន ៛ " + Number(paidAmount).toLocaleString() + " ជូនដេប៉ូ [" + depotName + "] រួចរាល់!" + (newRemainingDebt > 0 ? ("\n🔴 បំណុលនៅសល់៖ ៛ " + Number(newRemainingDebt).toLocaleString()) : "\n✅ ទូទាត់ដាច់រួចរាល់ (សល់ 0 ៛)") + "\n\n📲 តើអ្នកចង់បើក Telegram ផ្ញើដំណឹងទូទាត់នេះទៅម្ចាស់ដេប៉ូ (" + depotObj.phone + ") ឥឡូវនេះទេ?",
+        type: "success",
+        confirmText: "📲 ផ្ញើ Telegram ប្រាប់ម្ចាស់ដេប៉ូ",
+        cancelText: "រួចរាល់ (បិទ)"
+      });
+
+      if (sendTgToDepot) {
+        var intlDepotPhone = cleanDepotPhone.startsWith('0')
+          ? ('855' + cleanDepotPhone.substring(1))
+          : (cleanDepotPhone.startsWith('855') ? cleanDepotPhone : ('855' + cleanDepotPhone));
+        var tgDirectUrl = "https://t.me/+" + intlDepotPhone + "?text=" + encodeURIComponent(depotOwnerTgMsg);
+        var tgAppScheme = "tg://resolve?phone=" + intlDepotPhone + "&text=" + encodeURIComponent(depotOwnerTgMsg);
+        var win = window.open(tgDirectUrl, '_blank');
+        if (!win || win.closed || typeof win.closed === 'undefined') {
+          window.location.href = tgAppScheme;
+        }
+        showToast("កំពុងបើក Telegram ទៅកាន់ម្ចាស់ដេប៉ូ " + depotObj.phone + "...", "info");
+      }
+    } else if (typeof kcAlert === 'function') {
       await kcAlert({
         title: "ទូទាត់ជោគជ័យ! 🎉",
         message: "បានកត់ត្រាការសងប្រាក់ចំនួន ៛ " + Number(paidAmount).toLocaleString() + " ជូនដេប៉ូ [" + depotName + "] ចូលក្នុងបញ្ជីចំណាយរួចរាល់!",
