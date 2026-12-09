@@ -4435,7 +4435,7 @@ function shareViaNativeSheet() {
   
    <script>
     // 🧠 LOGIC គ្រប់គ្រងការដំឡើង APP (PWA ENGINE)
-    var deferredPwaPrompt = null;
+    var deferredPwaPrompt = window.__deferredPwaPrompt || null;
     var isAppInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     var uaStr = (navigator.userAgent || navigator.vendor || window.opera || '').toLowerCase();
     var isIosDevice = /iphone|ipad|ipod/.test(uaStr);
@@ -4446,10 +4446,11 @@ function shareViaNativeSheet() {
       navigator.serviceWorker.register('./sw.js').catch(function() {});
     }
 
-    // 📲 ២. ចាប់យក Event ដំឡើងលើ Android & PC
+    // 📲 ២. ចាប់យក Event ដំឡើងលើ Android & PC (ទាំងមុន និងក្រោយទំព័រ Load ចប់)
     window.addEventListener('beforeinstallprompt', function(e) {
       e.preventDefault();
       deferredPwaPrompt = e;
+      window.__deferredPwaPrompt = e;
       if (!isAppInStandaloneMode && !isInTelegramApp) {
         setTimeout(showPwaInstallBanner, 800);
       }
