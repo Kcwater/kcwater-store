@@ -401,29 +401,32 @@ function kcGenerateQrPngDataUrl(text, sizePx) {
     var qr = window.qrcode(0, 'M');
     qr.addData(text, 'Byte');
     qr.make();
+    return qr.createDataURL(6, 16);
+  } catch(e) {
+    return '';
+  }
+}
+
+function kcGenerateQrTableHtml(text, targetPx) {
+  if (!text || typeof window.qrcode !== 'function') return '';
+  try {
+    var qr = window.qrcode(0, 'M');
+    qr.addData(text, 'Byte');
+    qr.make();
     var count = qr.getModuleCount();
-    var outSize = sizePx || 260;
-    var margin = Math.max(10, Math.round(outSize * 0.06));
-    var cell = (outSize - margin * 2) / count;
-    var cv = document.createElement('canvas');
-    cv.width = outSize;
-    cv.height = outSize;
-    var ctx = cv.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, outSize, outSize);
-    ctx.fillStyle = '#0f172a';
+    var cell = Math.max(2, Math.floor((targetPx || 148) / count));
+    var totalPx = cell * count;
+    var html = '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-spacing:0;table-layout:fixed;width:' + totalPx + 'px;height:' + totalPx + 'px;margin:0 auto;padding:0;border:0;font-size:0;line-height:0;background:#ffffff;">';
     for (var r = 0; r < count; r++) {
+      html += '<tr style="height:' + cell + 'px;font-size:0;line-height:0;">';
       for (var c = 0; c < count; c++) {
-        if (qr.isDark(r, c)) {
-          var x1 = Math.floor(margin + c * cell);
-          var y1 = Math.floor(margin + r * cell);
-          var x2 = Math.ceil(margin + (c + 1) * cell);
-          var y2 = Math.ceil(margin + (r + 1) * cell);
-          ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-        }
+        var bg = qr.isDark(r, c) ? '#0f172a' : '#ffffff';
+        html += '<td style="width:' + cell + 'px;height:' + cell + 'px;padding:0;margin:0;border:0;font-size:0;line-height:0;background:' + bg + ';"></td>';
       }
+      html += '</tr>';
     }
-    return cv.toDataURL('image/png');
+    html += '</table>';
+    return html;
   } catch(e) {
     return '';
   }
@@ -484,11 +487,15 @@ function kcBuildDynamicKhqr(currency, amountKhr, billRef, validDays) {
   var payloadWithCrcTag = out + '6304';
   var fullKhqr = payloadWithCrcTag + kcKhqrCrc16(payloadWithCrcTag);
   var qrDataUrl = kcGenerateQrPngDataUrl(fullKhqr, 280);
-  if (!qrDataUrl) return null;
+  var qrTableHtml = kcGenerateQrTableHtml(fullKhqr, 148);
+  var qrTableHtmlSm = kcGenerateQrTableHtml(fullKhqr, 108);
+  if (!qrDataUrl && !qrTableHtml) return null;
 
   return {
     khqr: fullKhqr,
     qrDataUrl: qrDataUrl,
+    qrTableHtml: qrTableHtml,
+    qrTableHtmlSm: qrTableHtmlSm,
     currency: curr,
     amountStr: amtTagVal,
     amountDisplay: amtDisplay,
