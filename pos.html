@@ -302,24 +302,24 @@
   </div>
 
   <!-- ៦. Modal វិក្កយបត្រ (លក់ POS & ទូទាត់លុយ) -->
-  <div id="posSaleReceiptModal" class="fixed inset-0 z-[5000] flex items-center justify-center p-4 hidden">
+  <div id="posSaleReceiptModal" class="fixed inset-0 z-[5000] flex items-center justify-center p-2 sm:p-4 hidden">
     <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" onclick="closePOSReceiptModal()"></div>
-    <div class="bg-white rounded-3xl shadow-2xl z-10 w-full max-w-sm overflow-hidden p-5 space-y-3 text-center relative border">
-      <h3 class="font-extrabold text-green-800 text-base flex items-center justify-center gap-2">
+    <div class="bg-white rounded-3xl shadow-2xl z-10 w-full max-w-md max-h-[94dvh] flex flex-col overflow-hidden p-4 sm:p-5 space-y-2.5 text-center relative border">
+      <h3 class="font-extrabold text-green-800 text-base flex items-center justify-center gap-2 shrink-0">
         <i class="fas fa-check-circle text-green-600 text-xl"></i>ប្រតិបត្តិការជោគជ័យ!
       </h3>
-      <div id="posReceiptQrCurrencyBar" class="hidden grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl border text-[11px] font-bold">
+      <div id="posReceiptQrCurrencyBar" class="hidden grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl border text-[11px] font-bold shrink-0">
         <button type="button" id="btnRecQrCurr_KHR" onclick="switchReceiptQrCurrency('KHR')" class="py-1.5 rounded-lg bg-blue-600 text-white shadow-xs transition">🇰🇭 QR រៀល (៛)</button>
         <button type="button" id="btnRecQrCurr_USD" onclick="switchReceiptQrCurrency('USD')" class="py-1.5 rounded-lg text-slate-600 hover:bg-white transition">💵 QR ដុល្លារ ($)</button>
       </div>
-      <div class="max-h-72 overflow-y-auto rounded-2xl border p-1 bg-gray-50 shadow-inner">
+      <div class="flex-1 min-h-[280px] max-h-[65dvh] overflow-y-auto rounded-2xl border p-1.5 bg-gray-50 shadow-inner">
         <img id="posModalReceiptImg" src="" class="w-full rounded-xl">
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-1">
+      <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
         <button type="button" onclick="sharePOSReceiptImage()" class="py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-share-nodes"></i> ផ្ញើ Telegram</button>
         <button type="button" onclick="downloadPOSReceiptImage()" id="posModalReceiptDownloadBtn" class="py-2.5 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-download"></i> ទាញយក PNG</button>
       </div>
-      <button onclick="closePOSReceiptModal()" class="w-full py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-xl text-xs active:scale-95 transition">បិទ (រួចរាល់)</button>
+      <button onclick="closePOSReceiptModal()" class="w-full py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-xl text-xs active:scale-95 transition shrink-0">បិទ (រួចរាល់)</button>
     </div>
   </div>
 
