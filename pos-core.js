@@ -2991,12 +2991,35 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
   if (!hiddenArea) return;
   hiddenArea.innerHTML = h;
 
-  html2canvas(document.getElementById('pos-canvas-box'), { scale: 3 }).then(function(canvas) {
-    var imgUrl = canvas.toDataURL("image/png");
-    var receiptImg = document.getElementById('posModalReceiptImg');
-    if (receiptImg) receiptImg.src = imgUrl;
-    var modal = document.getElementById('posSaleReceiptModal');
-    if (modal) modal.classList.remove('hidden');
+  var box = document.getElementById('pos-canvas-box');
+  if (!box) return;
+
+  var previewImgEl = document.getElementById('posModalReceiptImg');
+  if (previewImgEl) previewImgEl.style.opacity = '0.5';
+
+  var imgs = Array.prototype.slice.call(box.querySelectorAll('img'));
+  Promise.all(imgs.map(function(img) {
+    if (img.decode) {
+      return img.decode().catch(function() {});
+    }
+    return new Promise(function(resolve) {
+      if (img.complete) return resolve();
+      img.onload = resolve;
+      img.onerror = resolve;
+    });
+  })).then(function() {
+    setTimeout(function() {
+      html2canvas(box, { scale: 3, useCORS: true }).then(function(canvas) {
+        var imgUrl = canvas.toDataURL("image/png");
+        var receiptImg = document.getElementById('posModalReceiptImg');
+        if (receiptImg) {
+          receiptImg.src = imgUrl;
+          receiptImg.style.opacity = '1';
+        }
+        var modal = document.getElementById('posSaleReceiptModal');
+        if (modal) modal.classList.remove('hidden');
+      });
+    }, 60);
   });
 }
 function closePOSReceiptModal() { 
