@@ -2915,8 +2915,14 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
       btnRecUsd.className = (qrCurr === 'USD') ? "py-1.5 rounded-lg bg-emerald-600 text-white shadow-xs transition" : "py-1.5 rounded-lg text-slate-600 hover:bg-white transition";
     }
 
-    var qrImgSrc = dynQr ? dynQr.qrDataUrl : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64) ? storeAbaQrCodeBase64 : '');
-    if (qrImgSrc) {
+    var qrVisualHtml = (dynQr && dynQr.qrTableHtml)
+      ? dynQr.qrTableHtml
+      : (dynQr && dynQr.qrDataUrl
+          ? ('<img src="' + dynQr.qrDataUrl + '" style="width:136px; height:136px; display:block; margin:0 auto;">')
+          : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64)
+              ? ('<img src="' + storeAbaQrCodeBase64 + '" style="width:136px; height:136px; display:block; margin:0 auto;">')
+              : ''));
+    if (qrVisualHtml) {
       var qrMainAmt = dynQr ? dynQr.amountDisplay : ('៛ ' + remainingDue.toLocaleString());
       var qrSubAmt = (qrCurr === 'USD' && dynQr)
         ? ('≈ ៛ ' + remainingDue.toLocaleString())
@@ -2927,8 +2933,8 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
 
       qrBlockHtml = '<div style="margin-top:10px; padding:10px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:12px; text-align:center;">' +
         '<div style="font-size:10.5px; font-weight:bold; color:#1e3a8a; margin-bottom:6px;">📲 ស្កេន KHQR ដើម្បីទូទាត់ (ឬបង់លុយសុទ្ធក៏បាន)</div>' +
-        '<div style="display:inline-block; background:#ffffff; padding:6px; border-radius:10px; border:1px solid #bfdbfe;">' +
-          '<img src="' + qrImgSrc + '" style="width:136px; height:136px; object-fit:contain; display:block; margin:0 auto;">' +
+        '<div style="display:inline-block; background:#ffffff; padding:8px; border-radius:10px; border:1px solid #bfdbfe;">' +
+          qrVisualHtml +
         '</div>' +
         '<div style="margin-top:5px; font-size:12.5px; font-weight:bold; color:#1d4ed8;">' + qrMainAmt + ' <span style="font-size:10px; color:#475569;">(' + qrSubAmt + ')</span></div>' +
         '<div style="font-size:9px; color:#64748b; margin-top:2px;">' + qrSubNote + '</div>' +
