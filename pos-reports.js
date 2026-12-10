@@ -1181,12 +1181,26 @@ function executePdfGeneration() {
     pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
   };
 
-  html2pdf().set(opt).from(elementToPdf).save().then(function() {
-    showToast("បានទាញយកឯកសារ PDF A4 ជោគជ័យ!", "success");
-    renderContainer.remove();
-  }).catch(function(err) {
-    showToast("កំហុស PDF៖ " + err.message, "error");
-    renderContainer.remove();
+  var pdfImgs = elementToPdf ? Array.prototype.slice.call(elementToPdf.querySelectorAll('img')) : [];
+  Promise.all(pdfImgs.map(function(img) {
+    if (img.decode) {
+      return img.decode().catch(function() {});
+    }
+    return new Promise(function(resolve) {
+      if (img.complete) return resolve();
+      img.onload = resolve;
+      img.onerror = resolve;
+    });
+  })).then(function() {
+    setTimeout(function() {
+      html2pdf().set(opt).from(elementToPdf).save().then(function() {
+        showToast("បានទាញយកឯកសារ PDF A4 ជោគជ័យ!", "success");
+        renderContainer.remove();
+      }).catch(function(err) {
+        showToast("កំហុស PDF៖ " + err.message, "error");
+        renderContainer.remove();
+      });
+    }, 60);
   });
 }
 // ==========================================
