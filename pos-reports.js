@@ -788,6 +788,13 @@ async function fetchFullStatementFromSupabase() {
   }
 }
 
+var stmtQrCurrency = 'KHR';
+
+function setStatementQrCurrency(curr) {
+  stmtQrCurrency = (curr === 'USD') ? 'USD' : 'KHR';
+  renderStatementReportUI();
+}
+
 function setStatementFilter(filterType) {
   stmtCurrentFilter = filterType;
   renderStatementReportUI();
@@ -890,10 +897,53 @@ function renderStatementReportUI() {
     payHtml += '</div>';
   }
 
+  // 📱 ៥. បង្កើត QR Code ទូទាត់បំណុលលើកាតគ្រី (បើនៅសល់បំណុល > 0, អាយុ ៣៦៥ ថ្ងៃ គិតចាប់ពីពេលបង្កើត)
+  var qrToggleBarHtml = '';
+  var stmtQrSectionHtml = '';
+  var balDue = Math.round(res.finalBalance || 0);
+  if (balDue > 0) {
+    var rateU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
+    var billCode = 'STMT-' + String(res.ed || '').replace(/[^0-9]/g, '');
+    var dynQr = (typeof kcBuildDynamicKhqr === 'function')
+      ? kcBuildDynamicKhqr(stmtQrCurrency, balDue, billCode, 365)
+      : null;
+
+    if (dynQr) {
+      qrToggleBarHtml = '<div class="flex items-center justify-between gap-2 bg-blue-50/80 p-2 rounded-2xl border border-blue-200 text-xs font-bold">' +
+        '<span class="text-blue-950 pl-1"><i class="fas fa-qrcode text-blue-600 mr-1"></i> ជ្រើសរើស QR លើវិក្កយបត្រ៖</span>' +
+        '<div class="grid grid-cols-2 gap-1 p-0.5 bg-white rounded-xl border border-blue-200">' +
+          '<button type="button" onclick="setStatementQrCurrency(\'KHR\')" class="px-3 py-1 rounded-lg transition ' + (stmtQrCurrency === 'KHR' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100') + '">🇰🇭 រៀល (៛)</button>' +
+          '<button type="button" onclick="setStatementQrCurrency(\'USD\')" class="px-3 py-1 rounded-lg transition ' + (stmtQrCurrency === 'USD' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100') + '">💵 ដុល្លារ ($)</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var qrImgSrc = dynQr ? dynQr.qrDataUrl : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64) ? storeAbaQrCodeBase64 : '');
+    if (qrImgSrc) {
+      var qrMainAmt = dynQr ? dynQr.amountDisplay : ('៛ ' + balDue.toLocaleString());
+      var qrAltAmt = (stmtQrCurrency === 'USD' && dynQr)
+        ? ('≈ ៛ ' + balDue.toLocaleString())
+        : ('≈ $ ' + (balDue / rateU).toFixed(2));
+      var qrNote = dynQr
+        ? ('គណនី៖ ' + dynQr.merchantName + ' • កំណត់ចំនួនលុយអូតូ (សុពលភាព ១ ឆ្នាំ)')
+        : 'ស្កេន ABA KHQR ឬទូទាត់ជាលុយសុទ្ធក៏បាន';
+
+      stmtQrSectionHtml = '<div class="p-3.5 bg-blue-50/70 border-t border-blue-200 text-center space-y-1.5">' +
+        '<div class="text-xs font-black text-blue-950">📲 ស្កេន KHQR ដើម្បីទូទាត់បំណុល (ឬបង់លុយសុទ្ធក៏បាន)</div>' +
+        '<div class="inline-block bg-white p-2 rounded-2xl border border-blue-200 shadow-xs">' +
+          '<img src="' + qrImgSrc + '" class="w-36 h-36 object-contain mx-auto">' +
+        '</div>' +
+        '<div class="text-sm font-black text-blue-800">' + qrMainAmt + ' <span class="text-xs font-bold text-slate-500">(' + qrAltAmt + ')</span></div>' +
+        '<div class="text-[10px] font-bold text-slate-500">' + qrNote + '</div>' +
+      '</div>';
+    }
+  }
+
   container.innerHTML = '<div class="space-y-3 mt-4">' +
     alertBannerHtml +
     prodSummaryHtml +
     filterTabsHtml +
+    qrToggleBarHtml +
 
     '<div id="statementPrintableArea" class="card p-0 overflow-hidden shadow-2xl border border-gray-200 mb-0 bg-white">' +
       '<div class="bg-green-800 text-white p-5 text-center">' +
@@ -916,6 +966,8 @@ function renderStatementReportUI() {
         '<div class="flex justify-between text-blue-700"><span>សរុបប្រាក់បានសងក្នុងខែ (-)៖</span><b>-៛ ' + res.totalPaid.toLocaleString() + '</b></div>' +
         '<div class="flex justify-between text-base font-black text-green-950 border-t border-green-300 pt-1 mt-1"><span>សរុបបំណុលនៅសល់ជាក់ស្ដែង (=)៖</span><span class="text-green-800 text-lg">៛ ' + res.finalBalance.toLocaleString() + '</span></div>' +
       '</div>' +
+
+      stmtQrSectionHtml +
     '</div>' +
 
     '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">' +
@@ -926,7 +978,6 @@ function renderStatementReportUI() {
     '</div>' +
   '</div>';
 }
-
 function downloadStatementPNG() {
   var el = document.getElementById('statementPrintableArea');
   if (!el) return;
@@ -1011,6 +1062,33 @@ function executePdfGeneration() {
     payRows += '</div>';
   }
 
+  var pdfQrHtml = '';
+  var balDue = Math.round(res.finalBalance || 0);
+  if (balDue > 0) {
+    var rateU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
+    var billCode = 'STMT-' + String(res.ed || '').replace(/[^0-9]/g, '');
+    var dynQr = (typeof kcBuildDynamicKhqr === 'function')
+      ? kcBuildDynamicKhqr(stmtQrCurrency, balDue, billCode, 365)
+      : null;
+    var qrImgSrc = dynQr ? dynQr.qrDataUrl : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64) ? storeAbaQrCodeBase64 : '');
+    if (qrImgSrc) {
+      var qrMainAmt = dynQr ? dynQr.amountDisplay : ('៛ ' + balDue.toLocaleString());
+      var qrAltAmt = (stmtQrCurrency === 'USD' && dynQr)
+        ? ('≈ ៛ ' + balDue.toLocaleString())
+        : ('≈ $ ' + (balDue / rateU).toFixed(2));
+      pdfQrHtml = '<div style="margin-top:10px; padding:10px 14px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:12px;">' +
+        '<div style="font-size:11px; color:#1e3a8a; line-height:1.6;">' +
+          '<b style="font-size:12px; display:block;">📲 ស្កេន KHQR ដើម្បីទូទាត់បំណុល (ឬបង់លុយសុទ្ធក៏បាន)</b>' +
+          '<div>ចំនួនត្រូវបង់៖ <b style="color:#1d4ed8; font-size:13px;">' + qrMainAmt + '</b> <span style="color:#475569;">(' + qrAltAmt + ')</span></div>' +
+          '<div style="font-size:9.5px; color:#64748b;">' + (dynQr ? ('គណនី៖ ' + dynQr.merchantName + ' • កំណត់ចំនួនលុយអូតូ (សុពលភាព ១ ឆ្នាំ)') : 'ស្កេន ABA KHQR ឬទូទាត់ជាលុយសុទ្ធ') + '</div>' +
+        '</div>' +
+        '<div style="background:#ffffff; padding:5px; border:1px solid #bfdbfe; border-radius:8px; flex-shrink:0;">' +
+          '<img src="' + qrImgSrc + '" style="width:96px; height:96px; object-fit:contain; display:block;">' +
+        '</div>' +
+      '</div>';
+    }
+  }
+
   var templateHtml = '<div id="pdf-export-template" style="width:720px; padding:24px 28px; background:#ffffff; color:#1e293b; font-family:\'Battambang\', sans-serif; line-height:1.4;">' +
     '<div style="text-align:center; border-bottom:2.5px double #15803d; padding-bottom:8px; margin-bottom:10px;">' +
       '<h2 style="margin:0; font-size:17px; color:#15803d; text-transform:uppercase; font-weight:900;">សហគ្រាសផលិតទឹកបរិសុទ្ធ ខេ ស៊ី វ៉ត់ធ័រ (KC WATER)</h2>' +
@@ -1064,20 +1142,22 @@ function executePdfGeneration() {
       '</div>' +
     '</div>' +
 
-    '<div style="display:flex; justify-content:space-between; margin-top:35px; padding:0 20px; text-align:center; font-size:11px;">' +
+    pdfQrHtml +
+
+    '<div style="display:flex; justify-content:space-between; margin-top:28px; padding:0 20px; text-align:center; font-size:11px;">' +
       '<div>' +
         '<div><b>ហត្ថលេខាអ្នកទិញ</b></div>' +
-        '<div style="margin-top:40px; border-bottom:1px dashed #94a3b8; width:120px;"></div>' +
+        '<div style="margin-top:36px; border-bottom:1px dashed #94a3b8; width:120px;"></div>' +
         '<div style="margin-top:4px; color:#64748b;">( ' + res.custName + ' )</div>' +
       '</div>' +
       '<div>' +
         '<div><b>ហត្ថលេខាអ្នកគិតលុយ</b></div>' +
-        '<div style="margin-top:40px; border-bottom:1px dashed #94a3b8; width:120px;"></div>' +
+        '<div style="margin-top:36px; border-bottom:1px dashed #94a3b8; width:120px;"></div>' +
         '<div style="margin-top:4px; color:#64748b;">( ' + (currentUser.fullName || 'Admin') + ' )</div>' +
       '</div>' +
     '</div>' +
 
-    '<div style="text-align:center; margin-top:18px; font-size:9.5px; color:#94a3b8; border-top:1px solid #f1f5f9; padding-top:6px;">' +
+    '<div style="text-align:center; margin-top:16px; font-size:9.5px; color:#94a3b8; border-top:1px solid #f1f5f9; padding-top:6px;">' +
       'សូមអរគុណចំពោះការគាំទ្រទឹកបរិសុទ្ធ KC WATER! 🙏' +
     '</div>' +
   '</div>';
@@ -1109,7 +1189,6 @@ function executePdfGeneration() {
     renderContainer.remove();
   });
 }
-
 // ==========================================
 // 📉 ២. របាយការណ៍បញ្ជីជំពាក់ (ពេញអេក្រង់ PC + ២-៣ ជួរលើ Desktop + សមមាត្រលើទូរស័ព្ទ)
 // ==========================================
@@ -1270,13 +1349,16 @@ function renderDebtorsCardsUI(list) {
 
   var html = '';
   list.forEach(function(d) {
-    var safeName = String(d.name || '').replace(/'/g, "\\'");
-    html += '<div class="card p-4 shadow-md border-l-4 border-red-500 flex justify-between items-center mb-0 hover:shadow-lg transition">' +
-      '<div>' +
-        '<b class="text-sm font-extrabold text-gray-800 flex items-center gap-1.5"><i class="fas fa-user-circle text-red-500"></i> ' + d.name + '</b>' +
+    var safeName = String(d.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    html += '<div class="card p-4 shadow-md border-l-4 border-red-500 flex justify-between items-center gap-2 mb-0 hover:shadow-lg transition">' +
+      '<div class="min-w-0">' +
+        '<b class="text-sm font-extrabold text-gray-800 flex items-center gap-1.5 truncate"><i class="fas fa-user-circle text-red-500 shrink-0"></i> ' + d.name + '</b>' +
         '<div class="text-xs font-black text-red-700 mt-1">៛ ' + d.total.toLocaleString() + '</div>' +
       '</div>' +
-      '<button onclick="goToSettleCustomerFromReport(\'' + safeName + '\')" class="px-3.5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-xs shadow active:scale-95 transition flex items-center gap-1"><i class="fas fa-calculator"></i> ទូទាត់</button>' +
+      '<div class="flex items-center gap-1.5 shrink-0">' +
+        '<button onclick="goToStatementFromDebtorReport(\'' + safeName + '\')" class="px-2.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-xl font-bold text-xs shadow-2xs active:scale-95 transition flex items-center gap-1" title="ចេញវិក្កយបត្រ & QR ទារបំណុល"><i class="fas fa-qrcode text-blue-600"></i> QR/វិក្កយបត្រ</button>' +
+        '<button onclick="goToSettleCustomerFromReport(\'' + safeName + '\')" class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-xs shadow active:scale-95 transition flex items-center gap-1"><i class="fas fa-calculator"></i> ទូទាត់</button>' +
+      '</div>' +
     '</div>';
   });
   container.innerHTML = html;
@@ -1293,6 +1375,18 @@ function goToSettleCustomerFromReport(name) {
   setTimeout(function() {
     selectCustomerForSettlement(name);
   }, 350);
+}
+
+function goToStatementFromDebtorReport(name) {
+  loadModule('MonthlyRep');
+  setTimeout(function() {
+    if (typeof switchRepTab === 'function') switchRepTab('customer');
+    var inp = document.getElementById('custSearchInp');
+    var sel = document.getElementById('custSelectDropdown');
+    if (inp) inp.value = name;
+    if (sel) sel.value = name;
+    if (typeof fetchFullStatementFromSupabase === 'function') fetchFullStatementFromSupabase();
+  }, 150);
 }
 
 // ==========================================
