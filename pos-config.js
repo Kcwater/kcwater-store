@@ -446,13 +446,13 @@ function kcDrawQrOnCanvasSlot(canvas, boxEl, slotEl, khqrText) {
     var slotW = slotRect.width * scaleX;
     var slotH = slotRect.height * scaleY;
 
-    var qr = window.qrcode(0, 'M');
+    var qr = window.qrcode(0, 'H');
     qr.addData(khqrText, 'Byte');
     qr.make();
     var count = qr.getModuleCount();
 
     var side = Math.min(slotW, slotH);
-    var pad = Math.max(6, Math.round(side * 0.05));
+    var pad = Math.max(6, Math.round(side * 0.04));
     var qrSide = side - pad * 2;
     var cell = qrSide / count;
     var startX = slotX + (slotW - qrSide) / 2;
@@ -475,11 +475,50 @@ function kcDrawQrOnCanvasSlot(canvas, boxEl, slotEl, khqrText) {
         }
       }
     }
+
+    // 🏦 គូររូបសញ្ញា KHQR ពណ៌ក្រហម (៛ / $) ចំកណ្តាល QR ដូចកាតធនាគារផ្លូវការ
+    var isUsd = false;
+    try {
+      if (typeof kcParseEmvTlv === 'function') {
+        isUsd = (kcParseEmvTlv(khqrText).map['53'] === '840');
+      } else {
+        isUsd = (String(khqrText).indexOf('5303840') !== -1);
+      }
+    } catch(parseErr) {}
+
+    var cx = slotX + slotW / 2;
+    var cy = slotY + slotH / 2;
+    var haloR = Math.round(qrSide * 0.105);
+    var badgeR = Math.round(haloR * 0.80);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e21f26';
+    ctx.beginPath();
+    ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(2, Math.round(badgeR * 0.11));
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.round(badgeR * 0.72), 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold ' + Math.round(badgeR * 0.95) + 'px "Battambang", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isUsd ? '$' : '៛', cx, cy + Math.round(badgeR * 0.05));
+
     ctx.restore();
   } catch(e) {
     console.warn("QR canvas stamp error:", e);
   }
 }
+
 function kcBuildDynamicKhqr(currency, amountKhr, billRef, validDays) {
   var curr = (currency === 'USD') ? 'USD' : 'KHR';
   var baseStr = (curr === 'USD') ? (storeKhqrStringUSD || storeKhqrStringKHR) : (storeKhqrStringKHR || storeKhqrStringUSD);
