@@ -436,7 +436,7 @@ function kcDrawQrOnCanvasSlot(canvas, boxEl, slotEl, khqrText) {
   try {
     var boxRect = boxEl.getBoundingClientRect();
     var slotRect = slotEl.getBoundingClientRect();
-    if (!boxRect.width || !slotRect.width || !slotRect.height) return;
+    if (!boxRect.width || !boxRect.height || !slotRect.width || !slotRect.height) return;
 
     var scaleX = canvas.width / boxRect.width;
     var scaleY = canvas.height / boxRect.height;
@@ -459,6 +459,8 @@ function kcDrawQrOnCanvasSlot(canvas, boxEl, slotEl, khqrText) {
     var startY = slotY + (slotH - qrSide) / 2;
 
     var ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(slotX, slotY, slotW, slotH);
     ctx.fillStyle = '#0f172a';
@@ -473,11 +475,11 @@ function kcDrawQrOnCanvasSlot(canvas, boxEl, slotEl, khqrText) {
         }
       }
     }
+    ctx.restore();
   } catch(e) {
     console.warn("QR canvas stamp error:", e);
   }
 }
-
 function kcBuildDynamicKhqr(currency, amountKhr, billRef, validDays) {
   var curr = (currency === 'USD') ? 'USD' : 'KHR';
   var baseStr = (curr === 'USD') ? (storeKhqrStringUSD || storeKhqrStringKHR) : (storeKhqrStringKHR || storeKhqrStringUSD);
