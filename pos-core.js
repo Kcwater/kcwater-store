@@ -2919,7 +2919,44 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
     var qrVisualHtml = '';
     if (dynQr && dynQr.khqr) {
       receiptActiveKhqrText = dynQr.khqr;
-      qrVisualHtml = '<div id="posReceiptQrSlot" style="width:146px; height:146px; margin:0 auto; background:#ffffff;"></div>';
+      var qrPngDataUrl = '';
+      if (typeof window.qrcode === 'function') {
+        try {
+          var qrObj = window.qrcode(0, 'M');
+          qrObj.addData(dynQr.khqr, 'Byte');
+          qrObj.make();
+          var qCount = qrObj.getModuleCount();
+          var qSize = 438;
+          var qPad = 14;
+          var qCv = document.createElement('canvas');
+          qCv.width = qSize;
+          qCv.height = qSize;
+          var qCtx = qCv.getContext('2d');
+          qCtx.fillStyle = '#ffffff';
+          qCtx.fillRect(0, 0, qSize, qSize);
+          var qCell = (qSize - qPad * 2) / qCount;
+          qCtx.fillStyle = '#0f172a';
+          for (var qrR = 0; qrR < qCount; qrR++) {
+            for (var qrC = 0; qrC < qCount; qrC++) {
+              if (qrObj.isDark(qrR, qrC)) {
+                var qx1 = Math.floor(qPad + qrC * qCell);
+                var qy1 = Math.floor(qPad + qrR * qCell);
+                var qx2 = Math.ceil(qPad + (qrC + 1) * qCell);
+                var qy2 = Math.ceil(qPad + (qrR + 1) * qCell);
+                qCtx.fillRect(qx1, qy1, qx2 - qx1, qy2 - qy1);
+              }
+            }
+          }
+          qrPngDataUrl = qCv.toDataURL('image/png');
+        } catch(qrErr) {
+          qrPngDataUrl = dynQr.qrDataUrl || '';
+        }
+      } else {
+        qrPngDataUrl = dynQr.qrDataUrl || '';
+      }
+      qrVisualHtml = '<div id="posReceiptQrSlot" style="width:146px; height:146px; margin:0 auto; background:#ffffff; display:flex; align-items:center; justify-content:center;">' +
+        (qrPngDataUrl ? '<img src="' + qrPngDataUrl + '" style="width:146px; height:146px; display:block; margin:0 auto;">' : '') +
+      '</div>';
     } else if (typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64) {
       qrVisualHtml = '<img src="' + storeAbaQrCodeBase64 + '" style="width:136px; height:136px; display:block; margin:0 auto;">';
     }
