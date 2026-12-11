@@ -2966,17 +2966,31 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
       var qrSubAmt = (qrCurr === 'USD' && dynQr)
         ? ('≈ ៛ ' + remainingDue.toLocaleString())
         : ('≈ $ ' + (remainingDue / rateU).toFixed(2));
-      var qrSubNote = dynQr
-        ? ('គណនី៖ ' + dynQr.merchantName + ' • កំណត់ចំនួនលុយអូតូ')
+      var qrMerchantSafe = String((dynQr && dynQr.merchantName) ? dynQr.merchantName : 'KC WATER')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      var qrBottomNote = dynQr
+        ? '✅ ស្កេនបានគ្រប់ធនាគារ (ABA • ACLEDA • Bakong) • លុយអូតូ'
         : 'ស្កេន ABA KHQR ឬទូទាត់ជាលុយសុទ្ធក៏បាន';
 
-      qrBlockHtml = '<div style="margin-top:10px; padding:10px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:12px; text-align:center;">' +
-        '<div style="font-size:10.5px; font-weight:bold; color:#1e3a8a; margin-bottom:6px;">📲 ស្កេន KHQR ដើម្បីទូទាត់ (ឬបង់លុយសុទ្ធក៏បាន)</div>' +
-        '<div style="display:inline-block; background:#ffffff; padding:8px; border-radius:10px; border:1px solid #bfdbfe;">' +
-          qrVisualHtml +
+      qrBlockHtml = '<div style="margin-top:10px; padding:12px 10px 10px 10px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:14px; text-align:center;">' +
+        '<div style="font-size:10px; font-weight:bold; color:#0b3b5b; margin-bottom:8px;">📲 ស្កេន KHQR ដើម្បីទូទាត់ (ឬបង់លុយសុទ្ធក៏បាន)</div>' +
+        '<div style="width:228px; margin:0 auto; background:#ffffff; border-radius:14px; overflow:hidden; border:1px solid #e2e8f0; box-shadow:0 4px 10px rgba(15,23,42,0.08);">' +
+          '<div style="background:#e21f26; color:#ffffff; text-align:center; padding:8px 0 7px 0; font-family:Arial, sans-serif; font-weight:900; font-size:15px; letter-spacing:2px; position:relative;">' +
+            'KHQR' +
+            '<div style="position:absolute; right:0; bottom:0; width:0; height:0; border-bottom:14px solid #ffffff; border-left:16px solid transparent;"></div>' +
+          '</div>' +
+          '<div style="padding:8px 14px 7px 14px; text-align:left; border-bottom:1.5px dashed #cbd5e1; background:#ffffff;">' +
+            '<div style="font-size:10px; font-weight:bold; color:#334155; letter-spacing:0.4px;">' + qrMerchantSafe + '</div>' +
+            '<div style="font-size:17px; font-weight:900; color:#0f172a; line-height:1.3; margin-top:1px;">' + qrMainAmt + ' <span style="font-size:10px; font-weight:bold; color:#64748b;">(' + qrSubAmt + ')</span></div>' +
+          '</div>' +
+          '<div style="padding:10px 10px 8px 10px; background:#ffffff; text-align:center;">' +
+            qrVisualHtml +
+          '</div>' +
+          '<div style="background:#0b3b5b; color:#ffffff; padding:5px 8px; font-size:9px; font-weight:bold; letter-spacing:0.4px; text-align:center;">' +
+            'ABA BANK &nbsp;|&nbsp; KHQR ផ្លូវការ' +
+          '</div>' +
         '</div>' +
-        '<div style="margin-top:5px; font-size:12.5px; font-weight:bold; color:#1d4ed8;">' + qrMainAmt + ' <span style="font-size:10px; color:#475569;">(' + qrSubAmt + ')</span></div>' +
-        '<div style="font-size:9px; color:#64748b; margin-top:2px;">' + qrSubNote + '</div>' +
+        '<div style="font-size:8.5px; color:#475569; font-weight:bold; margin-top:7px;">' + qrBottomNote + '</div>' +
       '</div>';
     }
   } else if (qrBar) {
