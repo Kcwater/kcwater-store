@@ -431,6 +431,52 @@ function kcGenerateQrTableHtml(text, targetPx) {
     return '';
   }
 }
+function kcDrawQrOnCanvasSlot(canvas, boxEl, slotEl, khqrText) {
+  if (!canvas || !boxEl || !slotEl || !khqrText || typeof window.qrcode !== 'function') return;
+  try {
+    var boxRect = boxEl.getBoundingClientRect();
+    var slotRect = slotEl.getBoundingClientRect();
+    if (!boxRect.width || !slotRect.width || !slotRect.height) return;
+
+    var scaleX = canvas.width / boxRect.width;
+    var scaleY = canvas.height / boxRect.height;
+
+    var slotX = (slotRect.left - boxRect.left) * scaleX;
+    var slotY = (slotRect.top - boxRect.top) * scaleY;
+    var slotW = slotRect.width * scaleX;
+    var slotH = slotRect.height * scaleY;
+
+    var qr = window.qrcode(0, 'M');
+    qr.addData(khqrText, 'Byte');
+    qr.make();
+    var count = qr.getModuleCount();
+
+    var side = Math.min(slotW, slotH);
+    var pad = Math.max(6, Math.round(side * 0.05));
+    var qrSide = side - pad * 2;
+    var cell = qrSide / count;
+    var startX = slotX + (slotW - qrSide) / 2;
+    var startY = slotY + (slotH - qrSide) / 2;
+
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(slotX, slotY, slotW, slotH);
+    ctx.fillStyle = '#0f172a';
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          var x1 = Math.floor(startX + c * cell);
+          var y1 = Math.floor(startY + r * cell);
+          var x2 = Math.ceil(startX + (c + 1) * cell);
+          var y2 = Math.ceil(startY + (r + 1) * cell);
+          ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+        }
+      }
+    }
+  } catch(e) {
+    console.warn("QR canvas stamp error:", e);
+  }
+}
 
 function kcBuildDynamicKhqr(currency, amountKhr, billRef, validDays) {
   var curr = (currency === 'USD') ? 'USD' : 'KHR';
