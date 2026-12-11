@@ -2897,6 +2897,7 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
   var btnRecKhr = document.getElementById('btnRecQrCurr_KHR');
   var btnRecUsd = document.getElementById('btnRecQrCurr_USD');
   var qrBlockHtml = '';
+  var receiptActiveKhqrText = '';
 
   if (remainingDue > 0) {
     var rateU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
@@ -2915,13 +2916,14 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
       btnRecUsd.className = (qrCurr === 'USD') ? "py-1.5 rounded-lg bg-emerald-600 text-white shadow-xs transition" : "py-1.5 rounded-lg text-slate-600 hover:bg-white transition";
     }
 
-    var qrVisualHtml = (dynQr && dynQr.qrTableHtml)
-      ? dynQr.qrTableHtml
-      : (dynQr && dynQr.qrDataUrl
-          ? ('<img src="' + dynQr.qrDataUrl + '" style="width:136px; height:136px; display:block; margin:0 auto;">')
-          : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64)
-              ? ('<img src="' + storeAbaQrCodeBase64 + '" style="width:136px; height:136px; display:block; margin:0 auto;">')
-              : ''));
+    var qrVisualHtml = '';
+    if (dynQr && dynQr.khqr) {
+      receiptActiveKhqrText = dynQr.khqr;
+      qrVisualHtml = '<div id="posReceiptQrSlot" style="width:146px; height:146px; margin:0 auto; background:#ffffff;"></div>';
+    } else if (typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64) {
+      qrVisualHtml = '<img src="' + storeAbaQrCodeBase64 + '" style="width:136px; height:136px; display:block; margin:0 auto;">';
+    }
+
     if (qrVisualHtml) {
       var qrMainAmt = dynQr ? dynQr.amountDisplay : ('៛ ' + remainingDue.toLocaleString());
       var qrSubAmt = (qrCurr === 'USD' && dynQr)
@@ -3016,6 +3018,10 @@ function generateReceiptImage(tid, cust, total, paid, items, titleText, discount
   })).then(function() {
     setTimeout(function() {
       html2canvas(box, { scale: 3, useCORS: true }).then(function(canvas) {
+        var slotEl = document.getElementById('posReceiptQrSlot');
+        if (slotEl && receiptActiveKhqrText && typeof kcDrawQrOnCanvasSlot === 'function') {
+          kcDrawQrOnCanvasSlot(canvas, box, slotEl, receiptActiveKhqrText);
+        }
         var imgUrl = canvas.toDataURL("image/png");
         var receiptImg = document.getElementById('posModalReceiptImg');
         if (receiptImg) {
