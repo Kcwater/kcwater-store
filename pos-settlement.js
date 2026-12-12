@@ -340,6 +340,37 @@ function openSplitAbaQrModal() {
   }
 }
 
+function openSingleAbaQrModal() {
+  var paidInp = document.getElementById('settlePaidInput');
+  var scanVal = Math.round(parseFloat(paidInp ? paidInp.value || 0 : 0));
+  if (isNaN(scanVal) || scanVal <= 0) {
+    var totalDue = Math.round(getTotalDueAmount());
+    if (totalDue > 0) {
+      scanVal = totalDue;
+      if (paidInp) paidInp.value = totalDue;
+      calcSettleChange();
+    }
+  }
+  if (isNaN(scanVal) || scanVal <= 0) {
+    showToast("មិនមានទឹកប្រាក់ត្រូវស្កេន ABA ឡើយ!", "info");
+    return;
+  }
+  if (typeof activePosKhqrAmountKhr !== 'undefined') {
+    activePosKhqrAmountKhr = scanVal;
+  }
+  if (typeof switchPOSKhqrCurrency === 'function') {
+    switchPOSKhqrCurrency('KHR');
+  } else {
+    var amtEl = document.getElementById('posKhqrAmountText');
+    if (amtEl) amtEl.innerText = "៛ " + scanVal.toLocaleString();
+  }
+  var qrModal = document.getElementById('posKhqrModal');
+  if (qrModal) {
+    qrModal.style.zIndex = '7800';
+    qrModal.classList.remove('hidden');
+  }
+}
+
 // ==========================================
 // 📊 ៣. គណនាទិន្នន័យសង្ខេប & តារាងអ្នកដកថ្ងៃនេះ (ប្រើប្រព័ន្ធម៉ោងកម្ពុជា UTC+7 ត្រឹមត្រូវ ១០០%)
 // ==========================================
@@ -879,6 +910,12 @@ function getSettlementActualPaid() {
 }
 
 function calcSettleChange() {
+  var singleAbaLbl = document.getElementById('singleAbaAmountLabel');
+  if (singleAbaLbl) {
+    var singleInpVal = Math.round(parseFloat(document.getElementById('settlePaidInput') ? document.getElementById('settlePaidInput').value || 0 : 0));
+    singleAbaLbl.innerText = (singleInpVal > 0 ? singleInpVal : 0).toLocaleString();
+  }
+
   var area = document.getElementById('settleChangeArea');
   if (!area) return;
 
@@ -903,13 +940,14 @@ function calcSettleChange() {
   }
 }
 
-function setSettlePayMode(mode) {
+function setSettlePayMode(mode, shouldOpenQr) {
   currentSettlementPayMode = mode;
   var btnCash = document.getElementById('btnSettleCash');
   var btnAba = document.getElementById('btnSettleAba');
   var btnSplit = document.getElementById('btnSettleSplit');
   var singleArea = document.getElementById('settleSingleInputArea');
   var splitArea = document.getElementById('settleSplitInputArea');
+  var btnSingleQr = document.getElementById('btnSettleSingleAbaQr');
 
   btnCash.className = "py-2.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200";
   btnAba.className = "py-2.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200";
@@ -919,18 +957,25 @@ function setSettlePayMode(mode) {
     btnCash.className = "py-2.5 rounded-lg text-xs font-bold bg-green-700 text-white shadow";
     if (singleArea) singleArea.classList.remove('hidden');
     if (splitArea) splitArea.classList.add('hidden');
+    if (btnSingleQr) btnSingleQr.classList.add('hidden');
   } else if (mode === 'ABA') {
     btnAba.className = "py-2.5 rounded-lg text-xs font-bold bg-blue-700 text-white shadow";
     if (singleArea) singleArea.classList.remove('hidden');
     if (splitArea) splitArea.classList.add('hidden');
+    if (btnSingleQr) btnSingleQr.classList.remove('hidden');
   } else if (mode === 'Split') {
     btnSplit.className = "py-2.5 rounded-lg text-xs font-bold bg-purple-700 text-white shadow";
     if (singleArea) singleArea.classList.add('hidden');
     if (splitArea) splitArea.classList.remove('hidden');
+    if (btnSingleQr) btnSingleQr.classList.add('hidden');
     fillExactSettlementPay();
   }
 
   calcSettleChange();
+
+  if (mode === 'ABA' && shouldOpenQr) {
+    openSingleAbaQrModal();
+  }
 }
 
 // ==========================================
