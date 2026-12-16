@@ -20,7 +20,7 @@ function renderMonthlyRepModule() {
   // 🖥️ ប្រើ w-full max-w-[1600px] ដើម្បីឱ្យពេញអេក្រង់កុំព្យូទ័រស្មើស្អាត
   area.innerHTML = '<div class="w-full max-w-[1600px] mx-auto space-y-3.5 px-1 sm:px-2">' +
     // របារប្តូរផ្ទាំង ៣ (របាយការណ៍សរុប vs កាតគ្រីម៉ូយ vs ប្រវត្តិលក់តាមថ្ងៃ)
-    '<div class="flex flex-wrap bg-white p-1 rounded-2xl border shadow-xs gap-1.5 text-xs font-bold">' +
+    '<div class="no-print flex flex-wrap bg-white p-1 rounded-2xl border shadow-xs gap-1.5 text-xs font-bold">' +
       '<button id="tabBtnCompany" onclick="switchRepTab(\'company\')" class="flex-1 py-2 sm:py-2.5 px-2 rounded-xl transition-all bg-green-700 text-white shadow-md flex items-center justify-center gap-1.5 whitespace-nowrap">' +
         '<i class="fas fa-chart-line"></i> របាយការណ៍អាជីវកម្មសរុប' +
       '</button>' +
@@ -109,7 +109,7 @@ function renderMonthlyRepModule() {
 
     // 👤 កាតកាតគ្រីអតិថិជន & Walk-in
     '<div id="secCustomerRep" class="space-y-3.5 hidden">' +
-      '<div class="card border-t-4 border-green-700 shadow-xl p-4 sm:p-5 mb-0 bg-white">' +
+      '<div class="no-print card border-t-4 border-green-700 shadow-xl p-4 sm:p-5 mb-0 bg-white">' +
         '<h3 class="font-extrabold text-green-900 text-xs sm:text-base mb-2.5 flex items-center gap-1.5">' +
           '<i class="fas fa-file-invoice text-green-600"></i>ស្វែងរកកាតគ្រីអតិថិជន & ការលក់នៅកន្លែង (Walk-in)' +
         '</h3>' +
@@ -979,10 +979,12 @@ function renderStatementReportUI() {
   }
 
   container.innerHTML = '<div class="space-y-3 mt-4">' +
-    alertBannerHtml +
-    prodSummaryHtml +
-    filterTabsHtml +
-    qrToggleBarHtml +
+    '<div class="no-print space-y-3">' +
+      alertBannerHtml +
+      prodSummaryHtml +
+      filterTabsHtml +
+      qrToggleBarHtml +
+    '</div>' +
 
     '<div id="statementPrintableArea" class="card p-0 overflow-hidden shadow-2xl border border-gray-200 mb-0 bg-white">' +
       '<div class="bg-green-800 text-white p-5 text-center">' +
@@ -1009,7 +1011,7 @@ function renderStatementReportUI() {
       stmtQrSectionHtml +
     '</div>' +
 
-    '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">' +
+    '<div class="no-print grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">' +
       '<button onclick="downloadStatementPDF()" class="py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-file-pdf"></i> ទាញយក PDF A4</button>' +
       '<button onclick="downloadStatementPNG()" class="py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-image"></i> ទាញយក PNG</button>' +
       '<button onclick="shareStatementPNG()" class="py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-share-nodes"></i> ផ្ញើ Telegram</button>' +
@@ -1094,16 +1096,22 @@ function downloadStatementPDF() {
     var dynQr = (typeof kcBuildDynamicKhqr === 'function')
       ? kcBuildDynamicKhqr(stmtQrCurrency, balDue, billCode, 365)
       : null;
-    var qrSrc = (dynQr && dynQr.qrDataUrl) ? dynQr.qrDataUrl : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64) ? storeAbaQrCodeBase64 : '');
-    if (qrSrc) {
-      qrHtml = '<div style="margin-top:10px; text-align:center; padding:8px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc;">' +
+    var qrVisual = (dynQr && dynQr.qrDataUrl)
+      ? ('<img src="' + dynQr.qrDataUrl + '" style="width:120px; height:120px; display:block; margin:0 auto;">')
+      : ((dynQr && dynQr.qrTableHtml)
+          ? ('<div style="display:inline-block; background:#fff; padding:4px;">' + dynQr.qrTableHtml + '</div>')
+          : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64)
+              ? ('<img src="' + storeAbaQrCodeBase64 + '" style="width:120px; height:120px; display:block; margin:0 auto;">')
+              : ''));
+    if (qrVisual) {
+      qrHtml = '<div class="pdf-keep" style="margin-top:10px; text-align:center; padding:8px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; break-inside:avoid; page-break-inside:avoid;">' +
         '<div style="font-weight:bold; font-size:10px; color:#1e3a8a; margin-bottom:4px;">📲 ស្កេន KHQR ដើម្បីទូទាត់បំណុល (' + (dynQr ? dynQr.amountDisplay : ('៛ ' + balDue.toLocaleString())) + ')</div>' +
-        '<img src="' + qrSrc + '" style="width:120px; height:120px; display:block; margin:0 auto;">' +
+        qrVisual +
       '</div>';
     }
   }
 
-  var templateHtml = '<div id="pdf-export-template" style="width:190mm; padding:12px; background:#ffffff; color:#0f172a; font-family:\'Battambang\', sans-serif; font-size:10.5px; line-height:1.5;">' +
+  var templateHtml = '<div id="pdf-export-template" style="width:190mm; padding:10px; background:#ffffff; color:#0f172a; font-family:\'Battambang\', sans-serif; font-size:10.5px; line-height:1.5;">' +
     '<div style="text-align:center; background:#166534; color:#ffffff; padding:12px; border-radius:8px; margin-bottom:10px;">' +
       '<div style="font-size:15px; font-weight:900;">KC WATER - កាតគ្រីអតិថិជន (STATEMENT)</div>' +
       '<div style="font-size:11px; font-weight:bold; margin-top:2px;">អតិថិជន៖ ' + safeEsc(res.custName) + '</div>' +
@@ -1119,7 +1127,7 @@ function downloadStatementPDF() {
       '<tbody>' + (rowsHtml || '<tr><td colspan="7" style="padding:10px; text-align:center; color:#94a3b8;">គ្មានទិន្នន័យ</td></tr>') + '</tbody>' +
     '</table>' +
     payRowsHtml +
-    '<div style="margin-top:10px; padding:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; font-weight:bold;">' +
+    '<div class="pdf-keep" style="margin-top:10px; padding:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; font-weight:bold; break-inside:avoid; page-break-inside:avoid;">' +
       '<div style="display:flex; justify-content:space-between;"><span>សរុបទំនិញដកថ្មី (+)៖</span><span>៛ ' + Number(res.totalPurchased || 0).toLocaleString() + '</span></div>' +
       '<div style="display:flex; justify-content:space-between; color:#1d4ed8;"><span>សរុបប្រាក់បានសង (-)៖</span><span>-៛ ' + Number(res.totalPaid || 0).toLocaleString() + '</span></div>' +
       '<div style="display:flex; justify-content:space-between; font-size:13px; color:#14532d; border-top:1px solid #86efac; padding-top:4px; margin-top:4px;"><span>សរុបបំណុលនៅសល់ (=)៖</span><span>៛ ' + Number(res.finalBalance || 0).toLocaleString() + '</span></div>' +
@@ -1128,22 +1136,23 @@ function downloadStatementPDF() {
   '</div>';
 
   var renderContainer = document.createElement('div');
-  renderContainer.style.position = 'fixed';
-  renderContainer.style.left = '0';
+  renderContainer.style.position = 'absolute';
+  renderContainer.style.left = '-9999px';
   renderContainer.style.top = '0';
-  renderContainer.style.zIndex = '-9999';
+  renderContainer.style.width = '190mm';
   renderContainer.style.background = '#ffffff';
   renderContainer.innerHTML = templateHtml;
   document.body.appendChild(renderContainer);
 
   var elementToPdf = document.getElementById('pdf-export-template');
+  var safeFileName = String(res.custName || 'Customer').replace(/[\\/:*?"<>|]/g, '-');
   var opt = {
     margin: [8, 8, 8, 8],
-    filename: 'KC-Statement-' + res.custName + '-' + res.ed + '.pdf',
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, letterRendering: false },
+    filename: 'KC-Statement-' + safeFileName + '-' + (res.ed || '') + '.pdf',
+    image: { type: 'jpeg', quality: 0.96 },
+    html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.pdf-keep'] }
   };
 
   var pdfImgs = elementToPdf ? Array.prototype.slice.call(elementToPdf.querySelectorAll('img')) : [];
