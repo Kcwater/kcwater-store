@@ -1019,11 +1019,38 @@ function renderStatementReportUI() {
     '</div>' +
   '</div>';
 }
-function rasterizeStmtQrTables(rootEl) {
+function copyLiveCanvasesToImages(liveEl, cloneEl) {
+  if (!liveEl || !cloneEl) return;
+  var liveCanvases = liveEl.querySelectorAll('canvas');
+  var cloneCanvases = cloneEl.querySelectorAll('canvas');
+  for (var i = 0; i < liveCanvases.length && i < cloneCanvases.length; i++) {
+    var lc = liveCanvases[i];
+    var cc = cloneCanvases[i];
+    if (!lc || !cc || lc.width === 0 || lc.height === 0) continue;
+    try {
+      var img = document.createElement('img');
+      img.src = lc.toDataURL('image/png');
+      img.style.width = (lc.offsetWidth || 144) + 'px';
+      img.style.height = (lc.offsetHeight || 144) + 'px';
+      img.style.display = 'block';
+      img.style.margin = '0 auto';
+      img.style.imageRendering = 'pixelated';
+      cc.parentNode.replaceChild(img, cc);
+    } catch (_) {}
+  }
+}
+
+async function rasterizeStmtQrTables(rootEl) {
   if (!rootEl) return;
-  var tables = rootEl.querySelectorAll('#stmtQrVisualBox table, table.qr-table');
-  Array.prototype.forEach.call(tables, function(tbl) {
-    if (!tbl || !tbl.rows || tbl.rows.length === 0) return;
+
+  // ១. បម្លែង Table QR (រកទាំងក្នុង #stmtQrVisualBox និង Table 21x21+ ដែលគ្មាន <th>)
+  var tables = Array.prototype.slice.call(rootEl.querySelectorAll('table')).filter(function(tbl) {
+    if (tbl.closest && tbl.closest('#stmtQrVisualBox')) return true;
+    return tbl.rows && tbl.rows.length >= 21 && !tbl.querySelector('th');
+  });
+
+  tables.forEach(function(tbl) {
+    if (!tbl.rows || tbl.rows.length === 0) return;
     var rCount = tbl.rows.length;
     var cCount = tbl.rows[0].cells.length || rCount;
     var maxSide = Math.max(rCount, cCount);
@@ -1040,11 +1067,13 @@ function rasterizeStmtQrTables(rootEl) {
       for (var col = 0; col < cells.length; col++) {
         var td = cells[col];
         var bg = (getComputedStyle(td).backgroundColor || '').replace(/\s+/g, '').toLowerCase();
+        var inlineBg = (td.style && (td.style.backgroundColor || td.style.background) || '').trim().toLowerCase();
         var attrBg = (td.getAttribute('bgcolor') || '').trim().toLowerCase();
         var isDark = (bg && bg !== 'rgba(0,0,0,0)' && bg !== 'transparent' && bg !== 'rgb(255,255,255)')
+          || (inlineBg && inlineBg !== 'transparent' && inlineBg !== '#fff' && inlineBg !== '#ffffff' && inlineBg !== 'white')
           || (attrBg && attrBg !== '#fff' && attrBg !== '#ffffff' && attrBg !== 'white');
         if (isDark) {
-          ctx.fillStyle = (bg && bg !== 'rgba(0,0,0,0)' && bg !== 'transparent') ? bg : (attrBg || '#000000');
+          ctx.fillStyle = (bg && bg !== 'rgba(0,0,0,0)' && bg !== 'transparent') ? bg : '#000000';
           ctx.fillRect(col * cell, r * cell, cell, cell);
         }
       }
@@ -1059,6 +1088,67 @@ function rasterizeStmtQrTables(rootEl) {
     img.style.imageRendering = 'pixelated';
     tbl.parentNode.replaceChild(img, tbl);
   });
+
+  // ២. បម្លែង <svg> QR (បើមាន) ទៅជា PNG <img>
+  var qrBox = rootEl.querySelector('#stmtQrVisualBox');
+  if (qrBox) {
+    var svgs = Array.prototype.slice.call(qrBox.querySelectorAll('svg'));
+    for (var sIdx = 0; sIdx < svgs.length; sIdx++) {
+      var svg = svgs[sIdx];
+      try {
+        var xml = new XMLSerializer().serializeToString(svg);
+        var svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+        await new Promise(function(resolve) {
+          var tmp = new Image();
+          tmp.onload = function() {
+            var c = document.createElement('canvas');
+            c.width = 240; c.height = 240;
+            var ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 240, 240);
+            ctx.drawImage(tmp, 0, 0, 240, 240);
+            var outImg = document.createElement('img');
+            outImg.src = c.toDataURL('image/png');
+            outImg.style.width = '144px';
+            outImg.style.height = '144px';
+            outImg.style.display = 'block';
+            outImg.style.margin = '0 auto';
+            svg.parentNode.replaceChild(outImg, svg);
+            resolve();
+          };
+          tmp.onerror = resolve;
+          tmp.src = svgUrl;
+        });
+      } catch (_) {}
+    }
+
+    // ៣. បម្លែង <img> ក្នុងប្រអប់ QR (ដូចជា GIF ឬ SVG data URL) ទៅជា PNG សុទ្ធ
+    var qrImgs = Array.prototype.slice.call(qrBox.querySelectorAll('img'));
+    for (var qIdx = 0; qIdx < qrImgs.length; qIdx++) {
+      var qImg = qrImgs[qIdx];
+      if (!qImg.src || qImg.src.indexOf('data:image/png') === 0) continue;
+      await new Promise(function(resolve) {
+        var tmp = new Image();
+        if (/^https?:/i.test(qImg.src)) tmp.crossOrigin = 'anonymous';
+        tmp.onload = function() {
+          try {
+            var c = document.createElement('canvas');
+            c.width = Math.max(tmp.naturalWidth || 240, 240);
+            c.height = Math.max(tmp.naturalHeight || 240, 240);
+            var ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tmp, 0, 0, c.width, c.height);
+            qImg.src = c.toDataURL('image/png');
+          } catch (_) {}
+          resolve();
+        };
+        tmp.onerror = resolve;
+        tmp.src = qImg.src;
+      });
+    }
+  }
 }
 
 function waitStmtImagesReady(rootEl) {
@@ -1098,11 +1188,12 @@ async function captureStatementCanvas() {
     sc.style.overflow = 'visible';
   });
 
+  copyLiveCanvasesToImages(el, clone);
   host.appendChild(clone);
   document.body.appendChild(host);
 
   try {
-    rasterizeStmtQrTables(clone);
+    await rasterizeStmtQrTables(clone);
     await waitStmtImagesReady(clone);
     return await html2canvas(clone, {
       scale: 2.5,
@@ -1115,7 +1206,6 @@ async function captureStatementCanvas() {
     host.remove();
   }
 }
-
 async function downloadStatementPNG() {
   if (!stmtDataCache) return;
   showToast("កំពុងទាញយករូបភាព...");
@@ -1189,9 +1279,10 @@ async function printCustomerStatement() {
   }
   mount.innerHTML = '';
   var clone = el.cloneNode(true);
+  copyLiveCanvasesToImages(el, clone);
   mount.appendChild(clone);
 
-  rasterizeStmtQrTables(mount);
+  await rasterizeStmtQrTables(mount);
   await waitStmtImagesReady(mount);
 
   var cleanup = function() {
