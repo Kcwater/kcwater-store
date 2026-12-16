@@ -969,7 +969,7 @@ function renderStatementReportUI() {
 
       stmtQrSectionHtml = '<div class="p-3.5 bg-blue-50/70 border-t border-blue-200 text-center space-y-1.5">' +
         '<div class="text-xs font-black text-blue-950">📲 ស្កេន KHQR ដើម្បីទូទាត់បំណុល (ឬបង់លុយសុទ្ធក៏បាន)</div>' +
-        '<div class="inline-block bg-white p-2 rounded-2xl border border-blue-200 shadow-xs">' +
+        '<div id="stmtQrVisualBox" class="inline-block bg-white p-2 rounded-2xl border border-blue-200 shadow-xs">' +
           qrVisualHtml +
         '</div>' +
         '<div class="text-sm font-black text-blue-800">' + qrMainAmt + ' <span class="text-xs font-bold text-slate-500">(' + qrAltAmt + ')</span></div>' +
@@ -1015,36 +1015,200 @@ function renderStatementReportUI() {
       '<button onclick="downloadStatementPDF()" class="py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-file-pdf"></i> ទាញយក PDF A4</button>' +
       '<button onclick="downloadStatementPNG()" class="py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-image"></i> ទាញយក PNG</button>' +
       '<button onclick="shareStatementPNG()" class="py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-share-nodes"></i> ផ្ញើ Telegram</button>' +
-      '<button onclick="window.print()" class="py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-print"></i> បោះពុម្ព</button>' +
+      '<button type="button" onclick="printCustomerStatement()" class="py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-1.5 active:scale-95 transition"><i class="fas fa-print"></i> បោះពុម្ព</button>' +
     '</div>' +
   '</div>';
 }
-function downloadStatementPNG() {
-  var el = document.getElementById('statementPrintableArea');
-  if (!el) return;
-  showToast("កំពុងទាញយករូបភាព...");
-  html2canvas(el, { scale: 2.5 }).then(function(canvas) {
-    var a = document.createElement('a');
-    a.download = 'Statement-' + stmtDataCache.custName + '.png';
-    a.href = canvas.toDataURL("image/png");
-    a.click();
-    showToast("បានទាញយកកាតគ្រីជោគជ័យ!", "success");
+function rasterizeStmtQrTables(rootEl) {
+  if (!rootEl) return;
+  var tables = rootEl.querySelectorAll('#stmtQrVisualBox table, table.qr-table');
+  Array.prototype.forEach.call(tables, function(tbl) {
+    if (!tbl || !tbl.rows || tbl.rows.length === 0) return;
+    var rCount = tbl.rows.length;
+    var cCount = tbl.rows[0].cells.length || rCount;
+    var maxSide = Math.max(rCount, cCount);
+    var cell = Math.max(4, Math.floor(240 / maxSide));
+    var dim = cell * maxSide;
+    var c = document.createElement('canvas');
+    c.width = dim;
+    c.height = dim;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dim, dim);
+    for (var r = 0; r < rCount; r++) {
+      var cells = tbl.rows[r].cells;
+      for (var col = 0; col < cells.length; col++) {
+        var td = cells[col];
+        var bg = (getComputedStyle(td).backgroundColor || '').replace(/\s+/g, '').toLowerCase();
+        var attrBg = (td.getAttribute('bgcolor') || '').trim().toLowerCase();
+        var isDark = (bg && bg !== 'rgba(0,0,0,0)' && bg !== 'transparent' && bg !== 'rgb(255,255,255)')
+          || (attrBg && attrBg !== '#fff' && attrBg !== '#ffffff' && attrBg !== 'white');
+        if (isDark) {
+          ctx.fillStyle = (bg && bg !== 'rgba(0,0,0,0)' && bg !== 'transparent') ? bg : (attrBg || '#000000');
+          ctx.fillRect(col * cell, r * cell, cell, cell);
+        }
+      }
+    }
+    var img = document.createElement('img');
+    img.src = c.toDataURL('image/png');
+    img.alt = 'KHQR';
+    img.style.width = '144px';
+    img.style.height = '144px';
+    img.style.display = 'block';
+    img.style.margin = '0 auto';
+    img.style.imageRendering = 'pixelated';
+    tbl.parentNode.replaceChild(img, tbl);
   });
 }
 
-function shareStatementPNG() {
+function waitStmtImagesReady(rootEl) {
+  var imgs = rootEl ? Array.prototype.slice.call(rootEl.querySelectorAll('img')) : [];
+  return Promise.all(imgs.map(function(img) {
+    if (img.src && /^https?:/i.test(img.src) && !img.crossOrigin) {
+      img.crossOrigin = 'anonymous';
+    }
+    if (img.complete && img.naturalWidth > 0) {
+      return img.decode ? img.decode().catch(function() {}) : Promise.resolve();
+    }
+    return new Promise(function(resolve) {
+      var timer = setTimeout(resolve, 4000);
+      img.onload = function() { clearTimeout(timer); resolve(); };
+      img.onerror = function() { clearTimeout(timer); resolve(); };
+    });
+  }));
+}
+
+async function captureStatementCanvas() {
+  var el = document.getElementById('statementPrintableArea');
+  if (!el) return null;
+
+  var host = document.createElement('div');
+  host.style.position = 'absolute';
+  host.style.left = '-9999px';
+  host.style.top = '0';
+  host.style.width = Math.max(el.offsetWidth || 0, 680) + 'px';
+  host.style.background = '#ffffff';
+  host.style.padding = '0';
+
+  var clone = el.cloneNode(true);
+  clone.style.margin = '0';
+  clone.style.width = '100%';
+  clone.style.lineHeight = '1.65';
+  clone.querySelectorAll('.overflow-x-auto').forEach(function(sc) {
+    sc.style.overflow = 'visible';
+  });
+
+  host.appendChild(clone);
+  document.body.appendChild(host);
+
+  try {
+    rasterizeStmtQrTables(clone);
+    await waitStmtImagesReady(clone);
+    return await html2canvas(clone, {
+      scale: 2.5,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      scrollX: 0,
+      scrollY: 0
+    });
+  } finally {
+    host.remove();
+  }
+}
+
+async function downloadStatementPNG() {
+  if (!stmtDataCache) return;
+  showToast("កំពុងទាញយករូបភាព...");
+  try {
+    var canvas = await captureStatementCanvas();
+    if (!canvas) return;
+    var blob = await new Promise(function(res) { canvas.toBlob(res, 'image/png'); });
+    canvas.width = 0; canvas.height = 0;
+    if (!blob) throw new Error("មិនអាចបង្កើតរូបភាពបានទេ");
+    var url = URL.createObjectURL(blob);
+    var safeName = String(stmtDataCache.custName || 'Customer').replace(/[\\/:*?"<>|]/g, '-');
+    var a = document.createElement('a');
+    a.download = 'Statement-' + safeName + '.png';
+    a.href = url;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+    showToast("បានទាញយកកាតគ្រីជោគជ័យ!", "success");
+  } catch (err) {
+    showToast("បរាជ័យទាញយក PNG៖ " + (err.message || err), "error");
+  }
+}
+
+async function shareStatementPNG() {
+  if (!stmtDataCache) return;
+  showToast("កំពុងរៀបចំរូបភាពផ្ញើ Telegram...");
+  try {
+    var canvas = await captureStatementCanvas();
+    if (!canvas) return;
+    var blob = await new Promise(function(res) { canvas.toBlob(res, 'image/png'); });
+    canvas.width = 0; canvas.height = 0;
+    if (!blob) throw new Error("មិនអាចបង្កើតរូបភាពបានទេ");
+
+    var safeName = String(stmtDataCache.custName || 'Customer').replace(/[\\/:*?"<>|]/g, '-');
+    var fname = 'Statement-' + safeName + '.png';
+    var file = new File([blob], fname, { type: 'image/png' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'កាតគ្រី KC WATER - ' + stmtDataCache.custName });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.download = fname;
+    a.href = url;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+    showToast("✓ បានទាញយករូបកាតគ្រី (សូមបើក Telegram រួចជ្រើសរូបនេះផ្ញើជូនភ្ញៀវ)", "success");
+  } catch (err) {
+    showToast("បរាជ័យផ្ញើរូបភាព៖ " + (err.message || err), "error");
+  }
+}
+
+async function printCustomerStatement() {
   var el = document.getElementById('statementPrintableArea');
   if (!el) return;
-  html2canvas(el, { scale: 2.5 }).then(function(canvas) {
-    var img = canvas.toDataURL("image/png");
-    if (navigator.share) {
-      fetch(img).then(r => r.blob()).then(blob => {
-        navigator.share({ files: [new File([blob], 'Statement.png', { type: 'image/png' })], title: 'កាតគ្រី KC WATER' });
-      });
-    } else {
-      downloadStatementPNG();
-    }
-  });
+
+  var mount = document.getElementById('kcPrintMount');
+  if (!mount) {
+    mount = document.createElement('div');
+    mount.id = 'kcPrintMount';
+    document.body.appendChild(mount);
+  }
+  mount.innerHTML = '';
+  var clone = el.cloneNode(true);
+  mount.appendChild(clone);
+
+  rasterizeStmtQrTables(mount);
+  await waitStmtImagesReady(mount);
+
+  var cleanup = function() {
+    document.body.classList.remove('kc-printing-statement');
+    mount.innerHTML = '';
+    window.removeEventListener('afterprint', onAfterPrint);
+  };
+  var onAfterPrint = function() {
+    setTimeout(cleanup, 400);
+  };
+
+  window.addEventListener('afterprint', onAfterPrint);
+  document.body.classList.add('kc-printing-statement');
+  setTimeout(function() {
+    window.print();
+    setTimeout(cleanup, 2500);
+  }, 80);
 }
 function downloadStatementPDF() {
   var res = stmtDataCache;
