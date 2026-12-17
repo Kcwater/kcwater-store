@@ -951,13 +951,46 @@ function renderStatementReportUI() {
       '</div>';
     }
 
-    var qrVisualHtml = (dynQr && dynQr.qrTableHtml)
-      ? dynQr.qrTableHtml
-      : (dynQr && dynQr.qrDataUrl
-          ? ('<img src="' + dynQr.qrDataUrl + '" class="w-36 h-36 mx-auto block">')
-          : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64)
-              ? ('<img src="' + storeAbaQrCodeBase64 + '" class="w-36 h-36 mx-auto block">')
-              : ''));
+    var qrVisualHtml = '';
+    if (dynQr && dynQr.khqr && typeof window.qrcode === 'function') {
+      try {
+        var qrObj = window.qrcode(0, 'M');
+        qrObj.addData(dynQr.khqr, 'Byte');
+        qrObj.make();
+        var qCount = qrObj.getModuleCount();
+        var qSize = 420;
+        var qPad = 12;
+        var qCv = document.createElement('canvas');
+        qCv.width = qSize;
+        qCv.height = qSize;
+        var qCtx = qCv.getContext('2d');
+        qCtx.fillStyle = '#ffffff';
+        qCtx.fillRect(0, 0, qSize, qSize);
+        var qCell = (qSize - qPad * 2) / qCount;
+        qCtx.fillStyle = '#0f172a';
+        for (var qrR = 0; qrR < qCount; qrR++) {
+          for (var qrC = 0; qrC < qCount; qrC++) {
+            if (qrObj.isDark(qrR, qrC)) {
+              var qx1 = Math.floor(qPad + qrC * qCell);
+              var qy1 = Math.floor(qPad + qrR * qCell);
+              var qx2 = Math.ceil(qPad + (qrC + 1) * qCell);
+              var qy2 = Math.ceil(qPad + (qrR + 1) * qCell);
+              qCtx.fillRect(qx1, qy1, qx2 - qx1, qy2 - qy1);
+            }
+          }
+        }
+        qrVisualHtml = '<img src="' + qCv.toDataURL('image/png') + '" class="w-36 h-36 mx-auto block" alt="KHQR">';
+      } catch (_) {}
+    }
+    if (!qrVisualHtml) {
+      qrVisualHtml = (dynQr && dynQr.qrDataUrl)
+        ? ('<img src="' + dynQr.qrDataUrl + '" class="w-36 h-36 mx-auto block" alt="KHQR">')
+        : ((dynQr && dynQr.qrTableHtml)
+            ? dynQr.qrTableHtml
+            : ((typeof storeAbaQrCodeBase64 !== 'undefined' && storeAbaQrCodeBase64)
+                ? ('<img src="' + storeAbaQrCodeBase64 + '" class="w-36 h-36 mx-auto block" alt="KHQR">')
+                : ''));
+    }
     if (qrVisualHtml) {
       var qrMainAmt = dynQr ? dynQr.amountDisplay : ('៛ ' + balDue.toLocaleString());
       var qrAltAmt = (stmtQrCurrency === 'USD' && dynQr)
