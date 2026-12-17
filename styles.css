@@ -118,6 +118,7 @@ body {
   #posIosGuideModal,
   #telegramBreakoutModalPos,
   #hidden_receipt_canvas,
+  #floatingQuickSaleFab,
   .no-print {
     display: none !important;
   }
