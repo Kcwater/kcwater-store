@@ -4529,7 +4529,10 @@ function shareViaNativeSheet() {
     var isAppInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     var uaStr = (navigator.userAgent || navigator.vendor || window.opera || '').toLowerCase();
     var isIosDevice = /iphone|ipad|ipod/.test(uaStr);
-    var isInTelegramApp = uaStr.includes('telegram') || (window.Telegram && window.Telegram.WebApp && !!window.Telegram.WebApp.initData);
+    var hasTgMiniAppInit = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+    var isInTelegramApp = uaStr.includes('telegram') || hasTgMiniAppInit;
+    var isInsideInAppBrowser = isInTelegramApp || !!window.__isMetaInApp;
+    var isFromInstallRedirect = (new URLSearchParams(window.location.search).get('install_app') === '1');
 
     // 📲 ១. ចុះឈ្មោះ Service Worker ភ្លាមៗដើម្បីឱ្យ Chrome បើកសិទ្ធិដំឡើង App
     if ('serviceWorker' in navigator) {
@@ -4538,6 +4541,11 @@ function shareViaNativeSheet() {
 
     if (isAppInStandaloneMode) {
       try { localStorage.setItem('kc_mart_installed', '1'); } catch(e) {}
+    } else if (isFromInstallRedirect && !isInsideInAppBrowser) {
+      try {
+        sessionStorage.removeItem('kc_pwa_dismissed');
+        localStorage.removeItem('kc_mart_installed');
+      } catch(e) {}
     }
 
     window.addEventListener('appinstalled', function() {
@@ -4552,17 +4560,17 @@ function shareViaNativeSheet() {
       deferredPwaPrompt = e;
       window.__deferredPwaPrompt = e;
       try { localStorage.removeItem('kc_mart_installed'); } catch(err) {}
-      if (!isAppInStandaloneMode && !isInTelegramApp) {
-        setTimeout(showPwaInstallBanner, 800);
+      if (!isAppInStandaloneMode) {
+        setTimeout(showPwaInstallBanner, 300);
       }
     });
 
-    // 📲 ៣. មុខងារបង្ហាញបដា (បង្ហាញពេលមិនទាន់ដំឡើង ហើយលាក់អូតូពេលដំឡើងរួច)
+    // 📲 ៣. មុខងារបង្ហាញបដា (បង្ហាញពេលមិនទាន់ដំឡើង រួមទាំងក្នុង Telegram & Messenger)
     async function showPwaInstallBanner() {
-      if (isAppInStandaloneMode || isInTelegramApp || window.__isMetaInApp) return;
-      if (sessionStorage.getItem('kc_pwa_dismissed')) return;
+      if (isAppInStandaloneMode) return;
+      if (sessionStorage.getItem('kc_pwa_dismissed') && !(isFromInstallRedirect && !isInsideInAppBrowser)) return;
 
-      if (!deferredPwaPrompt && 'getInstalledRelatedApps' in navigator) {
+      if (!isInsideInAppBrowser && !deferredPwaPrompt && 'getInstalledRelatedApps' in navigator) {
         try {
           var relatedApps = await navigator.getInstalledRelatedApps();
           var myManifestUrl = window.location.origin + '/manifest.json';
@@ -4578,7 +4586,7 @@ function shareViaNativeSheet() {
             localStorage.removeItem('kc_mart_installed');
           }
         } catch(err) {}
-      } else if (!deferredPwaPrompt) {
+      } else if (!isInsideInAppBrowser && !deferredPwaPrompt && !isFromInstallRedirect) {
         try {
           if (localStorage.getItem('kc_mart_installed') === '1') return;
         } catch(err) {}
@@ -4589,8 +4597,17 @@ function shareViaNativeSheet() {
         banner.classList.remove('hidden');
       }
     }
+
     // ៤. ពេលភ្ញៀវចុចប៊ូតុង «ដំឡើង»
     function triggerPwaInstallAction() {
+      if (hasTgMiniAppInit && window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === 'function') {
+        window.Telegram.WebApp.openLink(getStoreInstallRedirectUrl());
+        return;
+      }
+      if (isInsideInAppBrowser) {
+        if (typeof openStoreBreakoutModal === 'function') openStoreBreakoutModal();
+        return;
+      }
       if (isIosDevice) {
         openPwaIosModal();
         return;
@@ -4650,13 +4667,19 @@ function shareViaNativeSheet() {
       dismissPwaBanner();
     }
 
-    // ៥. បង្ហាញបដាដំឡើង App ក្រោយបើកទំព័រ ២ វិនាទី (ទាំង Android, PC & iPhone)
+    // ៥. បង្ហាញបដាដំឡើង App (ភ្លាមៗពេលលោតមកពី Messenger/Telegram និងបង្ហាញក្នុង App ទាំងអស់)
     window.addEventListener('DOMContentLoaded', function() {
-      if (!isAppInStandaloneMode && !isInTelegramApp && !window.__isMetaInApp && !sessionStorage.getItem('kc_pwa_dismissed')) {
-        setTimeout(showPwaInstallBanner, 2000);
+      if (isAppInStandaloneMode) return;
+      if (isFromInstallRedirect && !isInsideInAppBrowser) {
+        setTimeout(function() {
+          showPwaInstallBanner();
+          if (isIosDevice) openPwaIosModal();
+        }, 200);
+      } else if (!sessionStorage.getItem('kc_pwa_dismissed')) {
+        setTimeout(showPwaInstallBanner, 1500);
       }
     });
-
+     
     // 🔒 ៦. ចាក់សោរមិនឱ្យលោតចេញទៅ Browser ពេលកំពុងប្រើក្នុង Standalone App
     if (isAppInStandaloneMode) {
       document.addEventListener('click', function(e) {
