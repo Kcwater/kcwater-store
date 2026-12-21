@@ -4291,7 +4291,7 @@ function openShareStoreModal() {
   if (modal) modal.classList.remove('hidden');
 }
 
-// 📥 មុខងារទាញយករូប QR ដែលកំពុងបង្ហាញ (Telegram ឬ Website) ទុកក្នុងទូរស័ព្ទ
+// 📥 មុខងារទាញយករូប QR ដែលកំពុងបង្ហាញ (មានស្លាកឈ្មោះ Telegram ឬ Website ច្បាស់លើរូប ១០០%)
 async function downloadShareStoreQr() {
   var qrImg = document.getElementById('shareStoreQrImage');
   if (!qrImg || !qrImg.src) return;
@@ -4300,20 +4300,70 @@ async function downloadShareStoreQr() {
   var oldBtnHtml = btn ? btn.innerHTML : '';
   if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> កំពុងទាញយក...';
 
-  var fileName = (activeShareQrTab === 'TG') ? 'KC-MART-Telegram-QR.png' : 'KC-MART-Website-QR.png';
+  var isTg = (activeShareQrTab === 'TG');
+  var fileName = isTg ? 'KC-MART-Telegram-QR.png' : 'KC-MART-Website-QR.png';
+  var headerColor = isTg ? '#0284c7' : '#047857';
+  var typeTitleEn = isTg ? 'TELEGRAM MINI APP' : 'WEBSITE KC MART';
+  var typeTitleKh = isTg ? 'ស្កេនចូល Telegram Mini App' : 'ស្កេនចូល Website KC Mart';
+  var shortLink = isTg ? 't.me/KC_water_pos_bot/app' : (window.location.host || 'kcwater-live.vercel.app');
 
   try {
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext('2d');
     var img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (!qrImg.src.startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
 
     img.onload = function() {
-      canvas.width = 400;
-      canvas.height = 400;
-      ctx.fillStyle = "#ffffff";
+      canvas.width = 500;
+      canvas.height = 580;
+
+      // ផ្ទៃកាតពណ៌ស & ស៊ុមពណ៌សម្គាល់ (ខៀវ Telegram / បៃតង Website)
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 20, 20, 360, 360);
+
+      ctx.fillStyle = headerColor;
+      ctx.fillRect(0, 0, canvas.width, 96);
+
+      ctx.strokeStyle = headerColor;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+      // អក្សរក្បាលកាត
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 28px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('KC MART', canvas.width / 2, 40);
+
+      ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(typeTitleEn, canvas.width / 2, 74);
+
+      // គូររូប QR ចំកណ្តាល (រក្សាខ្នាតដើមមិនឱ្យខូចទ្រង់ទ្រាយ)
+      var boxSize = 330;
+      var boxX = (canvas.width - boxSize) / 2;
+      var boxY = 116;
+      var iw = img.naturalWidth || boxSize;
+      var ih = img.naturalHeight || boxSize;
+      var scale = Math.min(boxSize / iw, boxSize / ih);
+      var drawW = iw * scale;
+      var drawH = ih * scale;
+      var drawX = boxX + (boxSize - drawW) / 2;
+      var drawY = boxY + (boxSize - drawH) / 2;
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      // អក្សរបាតកាតបញ្ជាក់ឈ្មោះច្បាស់លាស់
+      ctx.fillStyle = headerColor;
+      ctx.font = 'bold 22px "Battambang", "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(typeTitleKh, canvas.width / 2, 486);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 16px "Plus Jakarta Sans", monospace';
+      ctx.fillText(shortLink, canvas.width / 2, 522);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px "Battambang", "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('ទឹកពិសាបរិសុទ្ធ & ទំនិញទូទៅ (ប៉ោយប៉ែត)', canvas.width / 2, 552);
 
       var dataUrl = canvas.toDataURL('image/png');
       var a = document.createElement('a');
@@ -4345,6 +4395,7 @@ async function downloadShareStoreQr() {
     window.open(qrImg.src, '_blank');
   }
 }
+    
 
 function closeShareStoreModal() {
   var modal = document.getElementById('shareStoreModal');
