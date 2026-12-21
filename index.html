@@ -189,6 +189,62 @@
       } catch(e) {}
     }
 
+    function getStoreInstallRedirectUrl() {
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.set('install_app', '1');
+        return u.toString();
+      } catch(e) {
+        return window.location.origin + window.location.pathname + '?install_app=1';
+      }
+    }
+
+    function handleStoreBreakoutClick(event) {
+      var targetUrl = getStoreInstallRedirectUrl();
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData && typeof window.Telegram.WebApp.openLink === 'function') {
+        if (event) event.preventDefault();
+        window.Telegram.WebApp.openLink(targetUrl);
+        return false;
+      }
+      return true;
+    }
+
+    function openStoreBreakoutModal() {
+      var ua = (navigator.userAgent || navigator.vendor || window.opera || '').toLowerCase();
+      var isAndroid = ua.includes('android');
+      var hasTgMiniApp = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+
+      var modal = document.getElementById('messengerBreakoutModalStore');
+      var btn = document.getElementById('btnDirectChromeIntentStore');
+      var titleEl = document.getElementById('breakoutStoreTitle');
+      var iconEl = document.getElementById('breakoutStoreIcon');
+      if (!modal) return;
+
+      var targetUrl = getStoreInstallRedirectUrl();
+      modal.classList.remove('hidden');
+
+      if (btn && (isAndroid || hasTgMiniApp)) {
+        btn.classList.remove('hidden');
+        btn.onclick = handleStoreBreakoutClick;
+        if (hasTgMiniApp) {
+          btn.href = targetUrl;
+          btn.innerHTML = isAndroid
+            ? '<i class="fab fa-chrome text-yellow-300 text-base"></i> 🚀 បើកក្នុង Chrome ដើម្បីដំឡើង App'
+            : '<i class="fab fa-safari text-yellow-300 text-base"></i> 🚀 បើកក្នុង Safari ដើម្បីដំឡើង App';
+          if (titleEl) titleEl.innerText = isAndroid ? "សូមបើកក្នុង Google Chrome" : "សូមបើកក្នុង Safari (iPhone)";
+          if (iconEl) iconEl.className = isAndroid ? "fab fa-chrome text-emerald-700 animate-bounce" : "fab fa-safari text-blue-600 animate-bounce";
+        } else {
+          var cleanUrl = targetUrl.replace(/^https?:\/\//, '');
+          var fallbackUrl = encodeURIComponent(targetUrl);
+          btn.href = "intent://" + cleanUrl + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + fallbackUrl + ";end";
+        }
+      } else {
+        if (btn) btn.classList.add('hidden');
+        if (titleEl) titleEl.innerText = "សូមបើកក្នុង Safari (iPhone)";
+        if (iconEl) iconEl.className = "fab fa-safari text-blue-600 animate-bounce";
+      }
+    }
+
     (function() {
       // 🤖 ១. ភ្ជាប់ទំនាក់ទំនងជាមួយ Telegram Mini App ឱ្យដំណើរការពេញអេក្រង់ទូរស័ព្ទ
       if (window.Telegram && window.Telegram.WebApp) {
@@ -198,30 +254,14 @@
         } catch(e) {}
       }
 
-      // 💬 ២. ពិនិត្យបង្ហាញ Pop-up សួរទៅ Browser ពេលភ្ញៀវបើកតាម Messenger / Facebook / IG
+      // 💬 ២. ពិនិត្យបង្ហាញ Pop-up សួរទៅ Browser ពេលភ្ញៀវបើកតាម Messenger / Facebook / IG / លីងឆាត Telegram
       var ua = (navigator.userAgent || navigator.vendor || window.opera || '').toLowerCase();
-      var isAndroid = ua.includes('android');
       var isMeta = ua.includes('fban') || ua.includes('fbios') || ua.includes('messenger') || ua.includes('fb_iab') || ua.includes('instagram');
+      var hasTgMiniApp = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+      var isTgChatBrowser = ua.includes('telegram') && !hasTgMiniApp;
 
-      if (isMeta) {
-        window.addEventListener('DOMContentLoaded', function() {
-          var modal = document.getElementById('messengerBreakoutModalStore');
-          var btn = document.getElementById('btnDirectChromeIntentStore');
-          var titleEl = document.getElementById('breakoutStoreTitle');
-          var iconEl = document.getElementById('breakoutStoreIcon');
-          if (modal) modal.classList.remove('hidden');
-
-          if (btn && isAndroid) {
-            var targetUrl = window.location.href;
-            var cleanUrl = targetUrl.replace(/^https?:\/\//, '');
-            var fallbackUrl = encodeURIComponent(targetUrl);
-            btn.href = "intent://" + cleanUrl + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + fallbackUrl + ";end";
-          } else {
-            if (btn) btn.classList.add('hidden');
-            if (titleEl) titleEl.innerText = "សូមបើកក្នុង Safari (iPhone)";
-            if (iconEl) iconEl.className = "fab fa-safari text-blue-600 animate-bounce";
-          }
-        });
+      if (isMeta || isTgChatBrowser) {
+        window.addEventListener('DOMContentLoaded', openStoreBreakoutModal);
       }
     })();
   </script>
