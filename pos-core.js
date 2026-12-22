@@ -2872,7 +2872,8 @@ if (isMonthlyCustomer) {
          "✍️ <b>អ្នកកត់ត្រា៖</b> <b>Admin (" + (currentUser.fullName || "Admin") + ")</b>\n") :
         ("👤 <b>អតិថិជន៖</b> " + custName + "\n"));
 
-      var statusText = (status === 'Paid') ? "✅ <b>បង់ប្រាក់រួច</b>" : "⚠️ <b>កត់ចូលបញ្ជីជំពាក់ (Unpaid)</b>";
+      var payLabelTg = (calc.finalTotal === 0) ? "🎁 ថែម Free" : ((currentPosPayMethod === 'ABA') ? "📱 ស្កេន ABA" : "💵 លុយសុទ្ធ");
+      var statusText = (status === 'Paid') ? ("✅ <b>បង់ប្រាក់រួច (" + payLabelTg + ")</b>") : "⚠️ <b>កត់ចូលបញ្ជីជំពាក់ (Unpaid)</b>";
       var timeKhNow = new Date().toLocaleString('km-KH', { timeZone: 'Asia/Phnom_Penh', dateStyle: 'short', timeStyle: 'short' });
 
       var tgMsg = tgHeader + "\n" +
@@ -2910,6 +2911,7 @@ if (isMonthlyCustomer) {
     if (document.getElementById('pK')) document.getElementById('pK').value = "";
     if (document.getElementById('posWalkinGuestName')) document.getElementById('posWalkinGuestName').value = "";
     calcPOSChange();
+    if (typeof setPosPaymentMethod === 'function') setPosPaymentMethod('Cash', false);
 
     var successMsg = isDriverWithdraw ? ("បានកត់ត្រាការដកទឹកចូលគណនីមេ [" + custName + "] ជោគជ័យ!") : 
                      (isMonthlyCustomer ? ("បានកត់ត្រាការដកទឹកចូលកុងត្រាម៉ូយប្រចាំខែ [" + custName + "] ជោគជ័យ!") :
