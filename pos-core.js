@@ -1514,29 +1514,38 @@ function renderPOSModule() {
     // 🖼️ ក្រឡាចត្រង្គទំនិញ (៦ ជួរលើ PC ធំ, ៤-៥ ជួរលើ Laptop, ២-៣ ជួរលើទូរស័ព្ទ)
     '<div id="pGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5 pt-0.5"></div>' +
 
-    // 🛒 កន្ត្រកទំនិញខាងក្រោម
-    '<div id="posCartSection" class="card border-t-4 border-green-600 shadow-xl p-3.5 sm:p-5 bg-white">' +
-      '<div class="flex justify-between items-center mb-2.5">' +
-        '<h3 class="font-extrabold text-gray-800 text-xs sm:text-base flex items-center"><i class="fas fa-shopping-cart mr-1.5 text-green-600"></i>បញ្ជីទំនិញក្នុងកន្ត្រក</h3>' +
-        '<span id="cartCountBadge" class="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full font-bold">0 មុខ</span>' +
+    // ចន្លោះសុវត្ថិភាពបាតក្រោមកុំឱ្យរបារអណ្តែតបាំងទំនិញជួរក្រោមគេ
+    '<div class="h-20"></div>' +
+
+    // 🛒 ផ្ទាំងកន្ត្រកទំនិញបែប Pop-up (លោតកណ្តាលអេក្រង់)
+    '<div id="posCartSection" class="fixed inset-0 z-[3500] flex items-center justify-center p-2 sm:p-4 hidden">' +
+      '<div class="fixed inset-0 bg-slate-950/65 backdrop-blur-xs" onclick="closePosCartModal()"></div>' +
+      '<div class="bg-white rounded-3xl shadow-2xl z-10 w-full max-w-lg max-h-[92dvh] overflow-y-auto p-3.5 sm:p-5 border-t-4 border-green-600 relative">' +
+        '<div class="flex justify-between items-center mb-2.5 gap-2">' +
+          '<h3 class="font-extrabold text-gray-800 text-xs sm:text-base flex items-center"><i class="fas fa-shopping-cart mr-1.5 text-green-600"></i>បញ្ជីទំនិញក្នុងកន្ត្រក</h3>' +
+          '<div class="flex items-center gap-2">' +
+            '<span id="cartCountBadge" class="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full font-bold">0 មុខ</span>' +
+            '<button type="button" onclick="closePosCartModal()" class="w-8 h-8 rounded-full bg-red-600 hover:bg-red-700 text-white text-lg font-bold flex items-center justify-center shadow-sm active:scale-95 transition">&times;</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="overflow-x-auto rounded-xl border border-gray-100 mb-2.5">' +
+          '<table class="w-full text-left text-xs border-collapse">' +
+            '<thead><tr class="bg-gray-100 text-gray-700 font-bold border-b"><th class="p-2.5">ទំនិញ</th><th class="p-2.5 text-center">ចំនួន</th><th class="p-2.5 text-right">តម្លៃរាយ</th><th class="p-2.5 text-right">សរុប</th><th class="p-2.5 text-center">លុប</th></tr></thead>' +
+            '<tbody id="cItemsTableBody"><tr><td colspan="5" class="p-4 text-center text-gray-400 italic">កន្ត្រកទទេ</td></tr></tbody>' +
+          '</table>' +
+        '</div>' +
+        discountSectionHTML +
+        '<div class="bg-green-50 p-3 rounded-2xl border border-green-200 flex justify-between items-center text-green-900 mb-2.5 font-extrabold text-xs sm:text-base">' +
+          '<span>សរុបទឹកប្រាក់៖</span><span id="cTotalVal" class="text-green-700 text-base sm:text-lg">0 ៛</span>' +
+        '</div>' +
+        paymentSectionHTML +
+        submitBtnHTML +
       '</div>' +
-      '<div class="overflow-x-auto rounded-xl border border-gray-100 mb-2.5">' +
-        '<table class="w-full text-left text-xs border-collapse">' +
-          '<thead><tr class="bg-gray-100 text-gray-700 font-bold border-b"><th class="p-2.5">ទំនិញ</th><th class="p-2.5 text-center">ចំនួន</th><th class="p-2.5 text-right">តម្លៃរាយ</th><th class="p-2.5 text-right">សរុប</th><th class="p-2.5 text-center">លុប</th></tr></thead>' +
-          '<tbody id="cItemsTableBody"><tr><td colspan="5" class="p-4 text-center text-gray-400 italic">កន្ត្រកទទេ</td></tr></tbody>' +
-        '</table>' +
-      '</div>' +
-      discountSectionHTML +
-      '<div class="bg-green-50 p-3 rounded-2xl border border-green-200 flex justify-between items-center text-green-900 mb-2.5 font-extrabold text-xs sm:text-base">' +
-        '<span>សរុបទឹកប្រាក់៖</span><span id="cTotalVal" class="text-green-700 text-base sm:text-lg">0 ៛</span>' +
-      '</div>' +
-      paymentSectionHTML +
-      submitBtnHTML +
     '</div>' +
 
-    // 📱 របារកន្ត្រកអណ្តែតនៅបាតអេក្រង់ (លោតពេលមានទំនិញ & លាក់អូតូពេលអូសដល់កន្ត្រក)
+    // 📱 របារកន្ត្រកអណ្តែតនៅបាតអេក្រង់ (ចុចដើម្បីបើក Pop-up កន្ត្រក)
     '<div id="posStickyCartBar" class="hidden fixed bottom-3 left-3 right-3 z-[900] max-w-lg mx-auto">' +
-      '<button type="button" onclick="scrollToPosCartSection()" class="w-full bg-gradient-to-r from-green-700 to-emerald-800 hover:from-green-800 hover:to-emerald-900 text-white px-4 py-3 rounded-2xl shadow-2xl border-2 border-emerald-400/70 flex items-center justify-between gap-2 active:scale-95 transition">' +
+      '<button type="button" onclick="openPosCartModal()" class="w-full bg-gradient-to-r from-green-700 to-emerald-800 hover:from-green-800 hover:to-emerald-900 text-white px-4 py-3 rounded-2xl shadow-2xl border-2 border-emerald-400/70 flex items-center justify-between gap-2 active:scale-95 transition">' +
         '<div class="flex items-center gap-2.5 min-w-0">' +
           '<span class="relative w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">' +
             '<i class="fas fa-shopping-cart text-yellow-300 text-sm"></i>' +
@@ -1548,7 +1557,7 @@ function renderPOSModule() {
           '</div>' +
         '</div>' +
         '<span class="px-3 py-1.5 bg-amber-400 text-amber-950 rounded-xl font-black text-xs shadow-sm shrink-0 flex items-center gap-1">' +
-          'ទៅគិតលុយ <i class="fas fa-arrow-down text-[10px]"></i>' +
+          'បើកកន្ត្រក <i class="fas fa-chevron-up text-[10px]"></i>' +
         '</span>' +
       '</button>' +
     '</div>' +
@@ -1556,7 +1565,6 @@ function renderPOSModule() {
 
   rPG();
   rC();
-  if (typeof initPosStickyCartBarObserver === 'function') initPosStickyCartBarObserver();
 }
 
 
@@ -2433,40 +2441,28 @@ function getCartCalculations() {
   var finalTotal = Math.max(0, rawTotal - discountK);
   return { rawTotal: rawTotal, discountK: discountK, finalTotal: finalTotal };
 }
-var posCartInView = false;
-var posCartObserver = null;
-
 function syncPosStickyCartBarVisibility() {
   var bar = document.getElementById('posStickyCartBar');
+  var modal = document.getElementById('posCartSection');
   if (!bar) return;
-  if (!cart || cart.length === 0 || posCartInView) {
+  var isModalOpen = modal && !modal.classList.contains('hidden');
+  if (!cart || cart.length === 0 || isModalOpen) {
     bar.classList.add('hidden');
   } else {
     bar.classList.remove('hidden');
   }
 }
 
-function initPosStickyCartBarObserver() {
-  posCartInView = false;
-  if (posCartObserver) {
-    try { posCartObserver.disconnect(); } catch(e) {}
-    posCartObserver = null;
-  }
-  var target = document.getElementById('posCartSection');
-  if (!target || typeof IntersectionObserver === 'undefined') return;
-  posCartObserver = new IntersectionObserver(function(entries) {
-    if (entries && entries[0]) {
-      posCartInView = entries[0].isIntersecting;
-      syncPosStickyCartBarVisibility();
-    }
-  }, { threshold: 0.12 });
-  posCartObserver.observe(target);
+function openPosCartModal() {
+  var modal = document.getElementById('posCartSection');
+  if (modal) modal.classList.remove('hidden');
+  syncPosStickyCartBarVisibility();
 }
 
-function scrollToPosCartSection() {
-  var cartEl = document.getElementById('posCartSection');
-  if (!cartEl) return;
-  cartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function closePosCartModal() {
+  var modal = document.getElementById('posCartSection');
+  if (modal) modal.classList.add('hidden');
+  syncPosStickyCartBarVisibility();
 }
 
 function renderCart() {
@@ -2526,7 +2522,6 @@ function renderCart() {
   syncPosStickyCartBarVisibility();
   calcPOSChange();
 }
-
 function calcPOSChange() {
   var area = document.getElementById('posChangeArea');
   if (!area) return;
@@ -2987,7 +2982,8 @@ if (isMonthlyCustomer) {
                      (isMonthlyCustomer ? ("បានកត់ត្រាការដកទឹកចូលកុងត្រាម៉ូយប្រចាំខែ [" + custName + "] ជោគជ័យ!") :
                      (isDebtWithdrawal ? ("បានកត់ត្រាការដកទំនិញចូលបញ្ជីជំពាក់របស់ [" + custName + "] ជោគជ័យ!") : "បានកត់ត្រាការលក់ជោគជ័យ!"));
     showToast(successMsg, "success");
-    if (typeof closeQuickPosModal === 'function') closeQuickPosModal();
+    if (typeof closePosCartModal === 'function') closePosCartModal();
+    if (typeof closeQuickPosModal === 'function') closeQuickPosModal();f (typeof closeQuickPosModal === 'function') closeQuickPosModal();
     if (typeof confetti === 'function') confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
 
  } catch(err) {
