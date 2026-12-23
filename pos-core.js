@@ -1515,7 +1515,7 @@ function renderPOSModule() {
     '<div id="pGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5 pt-0.5"></div>' +
 
     // 🛒 កន្ត្រកទំនិញខាងក្រោម
-    '<div class="card border-t-4 border-green-600 shadow-xl p-3.5 sm:p-5 bg-white">' +
+    '<div id="posCartSection" class="card border-t-4 border-green-600 shadow-xl p-3.5 sm:p-5 bg-white">' +
       '<div class="flex justify-between items-center mb-2.5">' +
         '<h3 class="font-extrabold text-gray-800 text-xs sm:text-base flex items-center"><i class="fas fa-shopping-cart mr-1.5 text-green-600"></i>បញ្ជីទំនិញក្នុងកន្ត្រក</h3>' +
         '<span id="cartCountBadge" class="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full font-bold">0 មុខ</span>' +
@@ -1533,10 +1533,30 @@ function renderPOSModule() {
       paymentSectionHTML +
       submitBtnHTML +
     '</div>' +
+
+    // 📱 របារកន្ត្រកអណ្តែតនៅបាតអេក្រង់ (លោតពេលមានទំនិញ & លាក់អូតូពេលអូសដល់កន្ត្រក)
+    '<div id="posStickyCartBar" class="hidden fixed bottom-3 left-3 right-3 z-[900] max-w-lg mx-auto">' +
+      '<button type="button" onclick="scrollToPosCartSection()" class="w-full bg-gradient-to-r from-green-700 to-emerald-800 hover:from-green-800 hover:to-emerald-900 text-white px-4 py-3 rounded-2xl shadow-2xl border-2 border-emerald-400/70 flex items-center justify-between gap-2 active:scale-95 transition">' +
+        '<div class="flex items-center gap-2.5 min-w-0">' +
+          '<span class="relative w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">' +
+            '<i class="fas fa-shopping-cart text-yellow-300 text-sm"></i>' +
+            '<span id="stickyCartCountBadge" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border border-white">0</span>' +
+          '</span>' +
+          '<div class="text-left min-w-0">' +
+            '<div id="stickyCartSummaryText" class="text-[11px] text-emerald-100 font-bold truncate">0 មុខ</div>' +
+            '<div id="stickyCartTotalText" class="text-sm sm:text-base font-black text-white leading-tight">0 ៛</div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="px-3 py-1.5 bg-amber-400 text-amber-950 rounded-xl font-black text-xs shadow-sm shrink-0 flex items-center gap-1">' +
+          'ទៅគិតលុយ <i class="fas fa-arrow-down text-[10px]"></i>' +
+        '</span>' +
+      '</button>' +
+    '</div>' +
   '</div>';
 
   rPG();
   rC();
+  if (typeof initPosStickyCartBarObserver === 'function') initPosStickyCartBarObserver();
 }
 
 
@@ -2413,11 +2433,50 @@ function getCartCalculations() {
   var finalTotal = Math.max(0, rawTotal - discountK);
   return { rawTotal: rawTotal, discountK: discountK, finalTotal: finalTotal };
 }
+var posCartInView = false;
+var posCartObserver = null;
+
+function syncPosStickyCartBarVisibility() {
+  var bar = document.getElementById('posStickyCartBar');
+  if (!bar) return;
+  if (!cart || cart.length === 0 || posCartInView) {
+    bar.classList.add('hidden');
+  } else {
+    bar.classList.remove('hidden');
+  }
+}
+
+function initPosStickyCartBarObserver() {
+  posCartInView = false;
+  if (posCartObserver) {
+    try { posCartObserver.disconnect(); } catch(e) {}
+    posCartObserver = null;
+  }
+  var target = document.getElementById('posCartSection');
+  if (!target || typeof IntersectionObserver === 'undefined') return;
+  posCartObserver = new IntersectionObserver(function(entries) {
+    if (entries && entries[0]) {
+      posCartInView = entries[0].isIntersecting;
+      syncPosStickyCartBarVisibility();
+    }
+  }, { threshold: 0.12 });
+  posCartObserver.observe(target);
+}
+
+function scrollToPosCartSection() {
+  var cartEl = document.getElementById('posCartSection');
+  if (!cartEl) return;
+  cartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderCart() {
   var tbody = document.getElementById('cItemsTableBody');
   var totalValEl = document.getElementById('cTotalVal');
   var badge = document.getElementById('cartCountBadge');
   var previewLabel = document.getElementById('discountPreviewLabel');
+  var stickyBadge = document.getElementById('stickyCartCountBadge');
+  var stickySum = document.getElementById('stickyCartSummaryText');
+  var stickyTot = document.getElementById('stickyCartTotalText');
 
   if (!tbody) return;
   if (cart.length === 0) {
@@ -2425,12 +2484,19 @@ function renderCart() {
     if (totalValEl) totalValEl.innerText = "0 ៛";
     if (badge) badge.innerText = "0 មុខ";
     if (previewLabel) previewLabel.innerText = "";
+    if (stickyBadge) stickyBadge.innerText = "0";
+    if (stickySum) stickySum.innerText = "0 មុខ";
+    if (stickyTot) stickyTot.innerText = "0 ៛";
+    syncPosStickyCartBarVisibility();
     calcPOSChange();
     return;
   }
 
   var html = '';
+  var totalQty = 0;
   cart.forEach(function(i, idx) {
+    var qNum = parseFloat(i.qty || 0);
+    totalQty += qNum;
     var sub = i.qty * i.price;
     html += '<tr class="border-b hover:bg-gray-50">' +
       '<td class="p-2.5 font-bold text-gray-800">' + i.name + '</td>' +
@@ -2454,6 +2520,10 @@ function renderCart() {
   }
 
   totalValEl.innerText = Number(calc.finalTotal).toLocaleString() + " ៛";
+  if (stickyBadge) stickyBadge.innerText = totalQty;
+  if (stickySum) stickySum.innerText = cart.length + " មុខ • " + totalQty + " ឯកតា";
+  if (stickyTot) stickyTot.innerText = Number(calc.finalTotal).toLocaleString() + " ៛";
+  syncPosStickyCartBarVisibility();
   calcPOSChange();
 }
 
