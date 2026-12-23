@@ -2983,7 +2983,7 @@ if (isMonthlyCustomer) {
                      (isDebtWithdrawal ? ("បានកត់ត្រាការដកទំនិញចូលបញ្ជីជំពាក់របស់ [" + custName + "] ជោគជ័យ!") : "បានកត់ត្រាការលក់ជោគជ័យ!"));
     showToast(successMsg, "success");
     if (typeof closePosCartModal === 'function') closePosCartModal();
-    if (typeof closeQuickPosModal === 'function') closeQuickPosModal();f (typeof closeQuickPosModal === 'function') closeQuickPosModal();
+    if (typeof closeQuickPosModal === 'function') closeQuickPosModal();
     if (typeof confetti === 'function') confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
 
  } catch(err) {
