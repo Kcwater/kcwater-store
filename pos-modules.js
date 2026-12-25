@@ -218,20 +218,23 @@ function renderStockModule() {
       '</button>' +
     '</div>' +
 
-    // ជួរក្រោម៖ តារាងទំនិញពេញទទឹងអេក្រង់ PC (Full Width Table)
-    '<div class="card p-0 overflow-x-auto max-h-[550px] overflow-y-auto shadow-xl rounded-2xl border border-gray-200 bg-white">' +
+    // 📱 កាតទំនិញខ្លីស្អាតសម្រាប់ទូរស័ព្ទ (គ្មានរំកិលឆ្វេងស្តាំ គ្មានធ្លាក់ជួរ)
+    '<div id="stockModuleMobileList" class="md:hidden space-y-2"></div>' +
+
+    // 💻 តារាងទំនិញសម្រាប់កុំព្យូទ័រ / Tablet (Full Width Table)
+    '<div class="hidden md:block card p-0 overflow-x-auto max-h-[550px] overflow-y-auto shadow-xl rounded-2xl border border-gray-200 bg-white">' +
       '<table class="w-full text-left text-xs border-collapse">' +
         '<thead class="sticky top-0 bg-gray-100 text-gray-700 font-bold border-b z-10 shadow-xs">' +
           '<tr>' +
-            '<th class="p-2.5 sm:p-3 text-center w-16">🔢 លេខរៀង</th>' +
-            '<th class="p-2.5 sm:p-3 text-center w-14">រូប</th>' +
-            '<th class="p-2.5 sm:p-3">ឈ្មោះទំនិញ</th>' +
-            '<th class="p-2.5 sm:p-3 text-center">ប៉ុស្តិ៍ / ប្រភេទ</th>' +
-            '<th class="p-2.5 sm:p-3 text-center">ទិញចូល (ដើម)</th>' +
-            '<th class="p-2.5 sm:p-3 text-center">លក់ចេញ (ដេប៉ូ / Web)</th>' +
-            '<th class="p-2.5 sm:p-3 text-center">ចំណេញ (Profit)</th>' +
-            '<th class="p-2.5 sm:p-3 text-center">ស្តុក</th>' +
-            '<th class="p-2.5 sm:p-3 text-center w-20">សកម្មភាព</th>' +
+            '<th class="p-2.5 text-center w-16 whitespace-nowrap">🔢 លេខរៀង</th>' +
+            '<th class="p-2.5 text-center w-12 whitespace-nowrap">រូប</th>' +
+            '<th class="p-2.5 whitespace-nowrap">ឈ្មោះទំនិញ</th>' +
+            '<th class="p-2.5 text-center whitespace-nowrap">ប៉ុស្តិ៍</th>' +
+            '<th class="p-2.5 text-center whitespace-nowrap">ទិញចូល</th>' +
+            '<th class="p-2.5 text-center whitespace-nowrap">លក់ចេញ</th>' +
+            '<th class="p-2.5 text-center whitespace-nowrap">ចំណេញ</th>' +
+            '<th class="p-2.5 text-center whitespace-nowrap">ស្តុក</th>' +
+            '<th class="p-2.5 text-center w-20 whitespace-nowrap">សកម្មភាព</th>' +
           '</tr>' +
         '</thead>' +
         '<tbody id="stockModuleTableBody"></tbody>' +
@@ -460,15 +463,16 @@ function switchStockSortView(tab) {
 // 📋 មុខងារបង្ហាញតារាងទំនិញ (ចាក់សោរមិនឱ្យធ្លាក់អក្សរ «ទាំងពីរ» និងរៀបរយលើអេក្រង់តូច ១០០%)
 function renderStockTableRows() {
   var tbody = document.getElementById('stockModuleTableBody');
-  if (!tbody) return;
+  var mobileListEl = document.getElementById('stockModuleMobileList');
+  if (!tbody && !mobileListEl) return;
 
-  // 🛡️ កំណត់ទទឹងអប្បបរមាកុំឱ្យតារាងច្របាច់ធ្លាក់អក្សរលើទូរស័ព្ទ (អាចរំកិល Scroll បានរលូន)
-  var tableEl = tbody.closest('table');
-  if (tableEl) {
-    tableEl.style.minWidth = "880px";
+  if (tbody) {
+    var tableEl = tbody.closest('table');
+    if (tableEl) tableEl.style.minWidth = "760px";
   }
 
   var html = '';
+  var mobileHtml = '';
   var rateUSD = (typeof exchangeRateUSD !== 'undefined') ? exchangeRateUSD : 4100;
   var rateTHB = (typeof exchangeRateTHB !== 'undefined') ? exchangeRateTHB : 115;
   var isWebTab = (currentStockViewTab === 'WEB');
@@ -479,8 +483,8 @@ function renderStockTableRows() {
     var isZero = rounded === 0;
     var pctStr = (costBase > 0) ? (' <small class="opacity-75 font-bold">(' + (rounded >= 0 ? '+' : '') + Math.round((rounded / costBase) * 100) + '%)</small>') : '';
     var cls = isLoss ? 'text-red-600 font-black' : (isZero ? 'text-slate-500 font-bold' : 'text-emerald-700 font-black');
-    var sign = rounded > 0 ? '+៛ ' : (rounded < 0 ? '-៛ ' : '៛ ');
-    return '<div class="' + cls + '">' + icon + ' ' + sign + Math.abs(rounded).toLocaleString() + pctStr + '</div>';
+    var sign = rounded > 0 ? '+៛' : (rounded < 0 ? '-៛' : '៛');
+    return '<div class="whitespace-nowrap ' + cls + '">' + icon + ' ' + sign + Math.abs(rounded).toLocaleString() + pctStr + '</div>';
   }
 
   // 🔢 តម្រៀបទំនិញតាម Tab Web ឬ POS
@@ -526,20 +530,20 @@ function renderStockTableRows() {
       wholesaleKhr = Math.round(rawWholesale * rateUSD);
       onlineKhr = Math.round(rawOnline * rateUSD);
       costKhr = Math.round(rawCost * rateUSD);
-      prWholesaleText = '<span class="whitespace-nowrap">$ ' + rawWholesale.toFixed(2) + ' <b class="text-emerald-700">(≈ ៛ ' + wholesaleKhr.toLocaleString() + ')</b></span>';
-      prOnlineText = '<span class="whitespace-nowrap">$ ' + rawOnline.toFixed(2) + ' <b class="text-emerald-700">(≈ ៛ ' + onlineKhr.toLocaleString() + ')</b></span>';
-      costText = rawCost > 0 ? ('$ ' + rawCost.toFixed(2) + ' <small class="text-slate-500 font-normal block">(≈ ៛ ' + costKhr.toLocaleString() + ')</small>') : '-';
+      prWholesaleText = '<span class="whitespace-nowrap">$' + rawWholesale.toFixed(2) + ' <small class="text-emerald-700 font-bold">(' + wholesaleKhr.toLocaleString() + '៛)</small></span>';
+      prOnlineText = '<span class="whitespace-nowrap">$' + rawOnline.toFixed(2) + ' <small class="text-emerald-700 font-bold">(' + onlineKhr.toLocaleString() + '៛)</small></span>';
+      costText = rawCost > 0 ? ('$' + rawCost.toFixed(2) + '<small class="text-slate-500 font-normal block">(' + costKhr.toLocaleString() + '៛)</small>') : '-';
     } else if (curr === 'THB') {
       wholesaleKhr = Math.round(rawWholesale * rateTHB);
       onlineKhr = Math.round(rawOnline * rateTHB);
       costKhr = Math.round(rawCost * rateTHB);
-      prWholesaleText = '<span class="whitespace-nowrap">฿ ' + rawWholesale.toLocaleString() + ' <b class="text-amber-800">(≈ ៛ ' + wholesaleKhr.toLocaleString() + ')</b></span>';
-      prOnlineText = '<span class="whitespace-nowrap">฿ ' + rawOnline.toLocaleString() + ' <b class="text-amber-800">(≈ ៛ ' + onlineKhr.toLocaleString() + ')</b></span>';
-      costText = rawCost > 0 ? ('฿ ' + rawCost.toLocaleString() + ' <small class="text-slate-500 font-normal block">(≈ ៛ ' + costKhr.toLocaleString() + ')</small>') : '-';
+      prWholesaleText = '<span class="whitespace-nowrap">฿' + rawWholesale.toLocaleString() + ' <small class="text-amber-800 font-bold">(' + wholesaleKhr.toLocaleString() + '៛)</small></span>';
+      prOnlineText = '<span class="whitespace-nowrap">฿' + rawOnline.toLocaleString() + ' <small class="text-amber-800 font-bold">(' + onlineKhr.toLocaleString() + '៛)</small></span>';
+      costText = rawCost > 0 ? ('฿' + rawCost.toLocaleString() + '<small class="text-slate-500 font-normal block">(' + costKhr.toLocaleString() + '៛)</small>') : '-';
     } else {
-      prWholesaleText = '<span class="whitespace-nowrap">៛ ' + wholesaleKhr.toLocaleString() + '</span>';
-      prOnlineText = '<span class="whitespace-nowrap">៛ ' + onlineKhr.toLocaleString() + '</span>';
-      costText = rawCost > 0 ? ('៛ ' + costKhr.toLocaleString()) : '-';
+      prWholesaleText = '<span class="whitespace-nowrap">៛' + wholesaleKhr.toLocaleString() + '</span>';
+      prOnlineText = '<span class="whitespace-nowrap">៛' + onlineKhr.toLocaleString() + '</span>';
+      costText = rawCost > 0 ? ('៛' + costKhr.toLocaleString()) : '-';
     }
 
     var onlineRoundedKhr = Math.ceil(onlineKhr / 100) * 100;
@@ -550,23 +554,23 @@ function renderStockTableRows() {
 
     var costCellHtml = '';
     if (isSelfMade) {
-      costCellHtml = '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200">💧 ផលិតឯង</span>';
+      costCellHtml = '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">💧 ផលិត</span>';
     } else if (rawCost > 0) {
-      costCellHtml = '<span class="font-black text-slate-800">' + costText + '</span>';
+      costCellHtml = '<span class="font-black text-slate-800 whitespace-nowrap">' + costText + '</span>';
     } else {
-      costCellHtml = '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-red-100 text-red-700 border border-red-300">⚠️ ខ្វះថ្លៃដើម</span>';
+      costCellHtml = '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-red-100 text-red-700 border border-red-300 whitespace-nowrap">⚠️ ខ្វះដើម</span>';
     }
 
     var sellLines = [];
-    if (isForPos) sellLines.push('<div>🚚 ' + prWholesaleText + '</div>');
-    if (isForWeb) sellLines.push('<div>🌐 ' + prOnlineText + '</div>');
+    if (isForPos) sellLines.push('<div class="whitespace-nowrap">🚚 ' + prWholesaleText + '</div>');
+    if (isForWeb) sellLines.push('<div class="whitespace-nowrap">🌐 ' + prOnlineText + '</div>');
     var sellCellHtml = sellLines.join('');
 
     var profitCellHtml = '';
     if (isSelfMade) {
-      profitCellHtml = '<span class="text-[10px] font-bold text-blue-700">💧 ផលិតឯង</span>';
+      profitCellHtml = '<span class="text-[10px] font-bold text-blue-700 whitespace-nowrap">💧 ផលិត</span>';
     } else if (rawCost <= 0) {
-      profitCellHtml = '<span class="text-[10px] text-amber-700 font-bold italic">រង់ចាំថ្លៃដើម</span>';
+      profitCellHtml = '<span class="text-[10px] text-amber-700 font-bold italic whitespace-nowrap">រង់ចាំដើម</span>';
     } else {
       var profitLines = [];
       if (isForPos) profitLines.push(formatProfitBadge('🚚', wholesaleKhr - costKhr, costKhr));
@@ -574,62 +578,73 @@ function renderStockTableRows() {
       profitCellHtml = profitLines.join('');
     }
 
-    // 🏷️ ចាក់សោរ whitespace-nowrap inline-flex ដាច់ខាតមិនឱ្យធ្លាក់អក្សរ «ទាំងពីរ» ឡើយ
-    var chBadge = (ch === 'ONLINE') ? '<span class="px-2.5 py-0.5 rounded-full text-[9px] font-black bg-sky-100 text-sky-800 border border-sky-300 whitespace-nowrap inline-flex items-center gap-1">🌐 Web</span>' :
-                  (ch === 'POS') ? '<span class="px-2.5 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap inline-flex items-center gap-1">🚚 ដេប៉ូ</span>' :
-                  '<span class="px-2.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap inline-flex items-center gap-1">🔄 ទាំងពីរ</span>';
+    var chBadge = (ch === 'ONLINE') ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-sky-100 text-sky-800 border border-sky-300 whitespace-nowrap inline-flex items-center gap-0.5">🌐 Web</span>' :
+                  (ch === 'POS') ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap inline-flex items-center gap-0.5">🚚 ដេប៉ូ</span>' :
+                  '<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap inline-flex items-center gap-0.5">🔄 ទាំងពីរ</span>';
 
+    var stockNum = parseFloat(p.stock || 0);
+    var isLowStk = !isSelfMade && stockNum <= parseFloat(p.min_stock || 5);
     var stockDisplay = isSelfMade ? '<span class="text-blue-700 font-bold text-xs whitespace-nowrap">-</span>' : 
-      ('<span class="font-black whitespace-nowrap ' + (parseFloat(p.stock || 0) <= parseFloat(p.min_stock || 5) ? 'text-red-600' : 'text-blue-800') + '">' + p.stock + '</span>');
+      ('<span class="font-black whitespace-nowrap ' + (isLowStk ? 'text-red-600' : 'text-blue-800') + '">' + p.stock + '</span>');
 
     var sortPosNum = (p.sort_order !== null && p.sort_order !== undefined && p.sort_order !== '') ? parseInt(p.sort_order) : 99;
     var sortWebNum = (p.online_sort_order !== null && p.online_sort_order !== undefined && p.online_sort_order !== '') ? parseInt(p.online_sort_order) : sortPosNum;
 
     var sortControlHtml = '';
+    var mobileSortHtml = '';
     if (isWebTab) {
       if (isForWeb) {
         sortControlHtml = '<div class="flex items-center justify-center gap-1 whitespace-nowrap">' +
-          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'UP\')" class="w-6 h-6 rounded-md bg-emerald-50 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 flex items-center justify-center text-[10px] active:scale-90 transition shadow-2xs font-bold" title="រុញឡើងលើ"><i class="fas fa-chevron-up"></i></button>' +
-          '<input type="number" value="' + sortWebNum + '" onchange="quickUpdateSortWeb(\'' + p.id + '\', this.value)" class="w-10 text-center font-black text-emerald-900 border-2 border-emerald-300 focus:border-emerald-600 rounded-lg py-0.5 text-xs outline-none bg-white shadow-2xs" title="វាយលេខរៀង Web ផ្ទាល់">' +
-          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'DOWN\')" class="w-6 h-6 rounded-md bg-emerald-50 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 flex items-center justify-center text-[10px] active:scale-90 transition shadow-2xs font-bold" title="រុញចុះក្រោម"><i class="fas fa-chevron-down"></i></button>' +
-        '</div>' +
-        '<span class="text-[9px] text-slate-400 block mt-0.5 whitespace-nowrap">POS: #' + sortPosNum + '</span>';
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'UP\')" class="w-6 h-6 rounded-md bg-emerald-50 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 flex items-center justify-center text-[10px] active:scale-90 transition font-bold"><i class="fas fa-chevron-up"></i></button>' +
+          '<input type="number" value="' + sortWebNum + '" onchange="quickUpdateSortWeb(\'' + p.id + '\', this.value)" class="w-9 text-center font-black text-emerald-900 border border-emerald-300 focus:border-emerald-600 rounded-lg py-0.5 text-xs outline-none bg-white">' +
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'DOWN\')" class="w-6 h-6 rounded-md bg-emerald-50 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 flex items-center justify-center text-[10px] active:scale-90 transition font-bold"><i class="fas fa-chevron-down"></i></button>' +
+        '</div><span class="text-[9px] text-slate-400 block mt-0.5 whitespace-nowrap">POS #' + sortPosNum + '</span>';
+        mobileSortHtml = '<div class="flex items-center gap-1 shrink-0">' +
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'UP\')" class="w-6 h-7 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center justify-center text-[10px] active:scale-90"><i class="fas fa-chevron-up"></i></button>' +
+          '<input type="number" value="' + sortWebNum + '" onchange="quickUpdateSortWeb(\'' + p.id + '\', this.value)" class="w-8 h-7 text-center font-black text-emerald-900 border border-emerald-300 rounded-lg text-xs outline-none bg-white">' +
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'DOWN\')" class="w-6 h-7 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center justify-center text-[10px] active:scale-90"><i class="fas fa-chevron-down"></i></button>' +
+        '</div>';
       } else {
-        sortControlHtml = '<span class="text-[9.5px] text-slate-400 italic bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap">មិនដាក់លើ Web</span>';
+        sortControlHtml = '<span class="text-[9px] text-slate-400 italic bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap">គ្មាន Web</span>';
+        mobileSortHtml = '<span class="text-[9px] text-slate-400 italic bg-slate-100 px-1.5 py-1 rounded-lg whitespace-nowrap shrink-0">POS #' + sortPosNum + '</span>';
       }
     } else {
       if (isForPos) {
         sortControlHtml = '<div class="flex items-center justify-center gap-1 whitespace-nowrap">' +
-          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'UP\')" class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-200 text-blue-800 border border-blue-300 flex items-center justify-center text-[10px] active:scale-90 transition shadow-2xs font-bold" title="រុញឡើងលើ"><i class="fas fa-chevron-up"></i></button>' +
-          '<input type="number" value="' + sortPosNum + '" onchange="quickUpdateSortPos(\'' + p.id + '\', this.value)" class="w-10 text-center font-black text-blue-900 border-2 border-blue-300 focus:border-blue-600 rounded-lg py-0.5 text-xs outline-none bg-white shadow-2xs" title="វាយលេខរៀង POS ផ្ទាល់">' +
-          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'DOWN\')" class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-200 text-blue-800 border border-blue-300 flex items-center justify-center text-[10px] active:scale-90 transition shadow-2xs font-bold" title="រុញចុះក្រោម"><i class="fas fa-chevron-down"></i></button>' +
-        '</div>' +
-        '<span class="text-[9px] text-slate-400 block mt-0.5 whitespace-nowrap">Web: #' + sortWebNum + '</span>';
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'UP\')" class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-200 text-blue-800 border border-blue-300 flex items-center justify-center text-[10px] active:scale-90 transition font-bold"><i class="fas fa-chevron-up"></i></button>' +
+          '<input type="number" value="' + sortPosNum + '" onchange="quickUpdateSortPos(\'' + p.id + '\', this.value)" class="w-9 text-center font-black text-blue-900 border border-blue-300 focus:border-blue-600 rounded-lg py-0.5 text-xs outline-none bg-white">' +
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'DOWN\')" class="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-200 text-blue-800 border border-blue-300 flex items-center justify-center text-[10px] active:scale-90 transition font-bold"><i class="fas fa-chevron-down"></i></button>' +
+        '</div><span class="text-[9px] text-slate-400 block mt-0.5 whitespace-nowrap">Web #' + sortWebNum + '</span>';
+        mobileSortHtml = '<div class="flex items-center gap-1 shrink-0">' +
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'UP\')" class="w-6 h-7 rounded-lg bg-blue-50 text-blue-800 border border-blue-300 flex items-center justify-center text-[10px] active:scale-90"><i class="fas fa-chevron-up"></i></button>' +
+          '<input type="number" value="' + sortPosNum + '" onchange="quickUpdateSortPos(\'' + p.id + '\', this.value)" class="w-8 h-7 text-center font-black text-blue-900 border border-blue-300 rounded-lg text-xs outline-none bg-white">' +
+          '<button type="button" onclick="moveProductSort(\'' + p.id + '\', \'DOWN\')" class="w-6 h-7 rounded-lg bg-blue-50 text-blue-800 border border-blue-300 flex items-center justify-center text-[10px] active:scale-90"><i class="fas fa-chevron-down"></i></button>' +
+        '</div>';
       } else {
-        sortControlHtml = '<span class="text-[9.5px] text-slate-400 italic bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap">មិនដាក់លើ POS</span>';
+        sortControlHtml = '<span class="text-[9px] text-slate-400 italic bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap">គ្មាន POS</span>';
+        mobileSortHtml = '<span class="text-[9px] text-slate-400 italic bg-slate-100 px-1.5 py-1 rounded-lg whitespace-nowrap shrink-0">Web #' + sortWebNum + '</span>';
       }
     }
 
-    // 🏬 ដេប៉ូផ្គត់ផ្គង់
+    // 🏬 ដេប៉ូផ្គត់ផ្គង់ (ពាក្យកាត់ខ្លី មិនធ្លាក់ជួរ)
     var depotBadge = '';
     if (isSelfMade) {
-      depotBadge = '<span class="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 inline-flex items-center gap-1 mt-0.5 whitespace-nowrap"><i class="fas fa-droplet text-[8px] text-blue-500"></i> ឃ្លាំង KC</span>';
+      depotBadge = '<span class="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200 inline-flex items-center gap-0.5 whitespace-nowrap">💧 ឃ្លាំង KC</span>';
     } else {
       var dObj = (activePartnerDepots || []).find(d => d.id === p.depot_id);
-      var dName = dObj ? dObj.name : 'ដេប៉ូដៃគូ';
+      var dRawName = dObj ? dObj.name : 'ដេប៉ូដៃគូ';
+      var dShortName = dRawName.replace(/រោងចក្រទឹក\s*KC\s*WATER\s*\(ឃ្លាំងផ្ទាល់\)/gi, 'រោងចក្រ KC').trim();
       var dTerm = (dObj && dObj.payTerms === 'CASH') ? '💵' : '📝';
-      depotBadge = '<span class="text-[9px] font-bold text-rose-800 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 inline-flex items-center gap-1 mt-0.5 whitespace-nowrap truncate max-w-[170px]" title="' + dName + '"><i class="fas fa-shop-lock text-[8px] text-rose-500"></i> ' + dTerm + ' ' + dName + '</span>';
+      depotBadge = '<span class="text-[9px] font-bold text-rose-800 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200 inline-flex items-center gap-0.5 whitespace-nowrap truncate max-w-[115px]" title="' + dRawName + '">' + dTerm + ' ' + dShortName + '</span>';
     }
 
+    // 💻 ជួរតារាងសម្រាប់កុំព្យូទ័រ / Tablet
     html += '<tr class="border-b hover:bg-gray-50">' +
-      '<td class="p-2 text-center ' + (isWebTab ? 'bg-emerald-50/30' : 'bg-blue-50/30') + ' whitespace-nowrap">' +
-        sortControlHtml +
-      '</td>' +
+      '<td class="p-2 text-center ' + (isWebTab ? 'bg-emerald-50/30' : 'bg-blue-50/30') + ' whitespace-nowrap">' + sortControlHtml + '</td>' +
       '<td class="p-2 text-center whitespace-nowrap"><img src="' + imgUrl + '" class="w-9 h-9 object-contain rounded border mx-auto"></td>' +
-      '<td class="p-2.5 font-bold text-gray-800">' + 
-        p.name + 
-        '<br><span class="text-[9px] text-gray-400 font-normal whitespace-nowrap">' + p.type + ' | ' + curr + '</span>' +
-        '<br>' + depotBadge + 
+      '<td class="p-2 font-bold text-gray-800">' +
+        '<div class="truncate max-w-[190px]" title="' + p.name + '">' + p.name + '</div>' +
+        '<div class="flex items-center gap-1 mt-0.5"><span class="text-[9px] text-gray-400 font-normal whitespace-nowrap">' + p.type + ' | ' + curr + '</span>' + depotBadge + '</div>' +
       '</td>' +
       '<td class="p-2 text-center whitespace-nowrap">' + chBadge + '</td>' +
       '<td class="p-2 text-center text-[10.5px] leading-tight whitespace-nowrap">' + costCellHtml + '</td>' +
@@ -641,9 +656,44 @@ function renderStockTableRows() {
         '<button onclick="delProductFromSupabase(\'' + p.id + '\')" class="p-1 text-red-500 hover:text-red-700" title="លុប"><i class="fas fa-trash-can text-xs"></i></button>' +
       '</div></td>' +
     '</tr>';
+
+    // 📱 កាតខ្លីស្អាតសម្រាប់ទូរស័ព្ទ (ឃើញគ្រប់ព័ត៌មានក្នុង ១ កាត មិនរំកិលឆ្វេងស្តាំ មិនធ្លាក់ជួរ)
+    mobileHtml += '<div class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs space-y-2">' +
+      '<div class="flex items-center gap-2">' +
+        mobileSortHtml +
+        '<img src="' + imgUrl + '" class="w-10 h-10 object-contain rounded-xl border border-slate-100 bg-slate-50 shrink-0 p-0.5">' +
+        '<div class="min-w-0 flex-1">' +
+          '<b class="text-xs font-black text-slate-900 truncate block">' + p.name + '</b>' +
+          '<div class="flex items-center gap-1 flex-nowrap overflow-hidden mt-0.5">' +
+            chBadge +
+            depotBadge +
+            (!isSelfMade ? '<span class="text-[9px] font-black px-1.5 py-0.2 rounded border whitespace-nowrap ' + (isLowStk ? 'bg-red-50 text-red-600 border-red-200' : 'bg-blue-50 text-blue-800 border-blue-200') + '">ស្តុក ' + p.stock + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="flex items-center gap-1 shrink-0">' +
+          '<button type="button" onclick="prepareEditProduct(\'' + p.id + '\')" class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center active:scale-90"><i class="fas fa-edit text-xs"></i></button>' +
+          '<button type="button" onclick="delProductFromSupabase(\'' + p.id + '\')" class="w-7 h-7 rounded-lg bg-red-50 text-red-500 flex items-center justify-center active:scale-90"><i class="fas fa-trash-can text-xs"></i></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-3 gap-1 text-center text-[10px] leading-tight">' +
+        '<div class="bg-slate-50 rounded-xl p-1.5 border border-slate-100 flex flex-col justify-center">' +
+          '<span class="text-[9px] text-slate-400 font-bold mb-0.5">ទិញចូល</span>' +
+          costCellHtml +
+        '</div>' +
+        '<div class="bg-blue-50/60 rounded-xl p-1.5 border border-blue-100 flex flex-col justify-center">' +
+          '<span class="text-[9px] text-blue-700 font-bold mb-0.5">លក់ចេញ</span>' +
+          sellCellHtml +
+        '</div>' +
+        '<div class="bg-emerald-50/60 rounded-xl p-1.5 border border-emerald-100 flex flex-col justify-center">' +
+          '<span class="text-[9px] text-emerald-700 font-bold mb-0.5">ចំណេញ</span>' +
+          profitCellHtml +
+        '</div>' +
+      '</div>' +
+    '</div>';
   });
 
-  tbody.innerHTML = html || '<tr><td colspan="9" class="p-4 text-center text-gray-400 italic">គ្មានទំនិញក្នុងស្តុកឡើយ</td></tr>';
+  if (tbody) tbody.innerHTML = html || '<tr><td colspan="9" class="p-4 text-center text-gray-400 italic">គ្មានទំនិញក្នុងស្តុកឡើយ</td></tr>';
+  if (mobileListEl) mobileListEl.innerHTML = mobileHtml || '<div class="p-6 text-center text-gray-400 italic bg-white rounded-2xl border">គ្មានទំនិញក្នុងស្តុកឡើយ</div>';
 }
 
 // ⚡ មុខងារចុចរុញទំនិញឡើងលើ ⬆️ ឬចុះក្រោម ⬇️ (ដោះដូរលេខរៀងអូតូ ១ ឃ្លីក គ្មានថ្ងៃស្ទួនលេខឡើយ)
