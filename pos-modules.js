@@ -227,7 +227,9 @@ function renderStockModule() {
             '<th class="p-2.5 sm:p-3 text-center w-14">រូប</th>' +
             '<th class="p-2.5 sm:p-3">ឈ្មោះទំនិញ</th>' +
             '<th class="p-2.5 sm:p-3 text-center">ប៉ុស្តិ៍ / ប្រភេទ</th>' +
-            '<th class="p-2.5 sm:p-3 text-center">តម្លៃដេប៉ូ / Web</th>' +
+            '<th class="p-2.5 sm:p-3 text-center">ទិញចូល (ដើម)</th>' +
+            '<th class="p-2.5 sm:p-3 text-center">លក់ចេញ (ដេប៉ូ / Web)</th>' +
+            '<th class="p-2.5 sm:p-3 text-center">ចំណេញ (Profit)</th>' +
             '<th class="p-2.5 sm:p-3 text-center">ស្តុក</th>' +
             '<th class="p-2.5 sm:p-3 text-center w-20">សកម្មភាព</th>' +
           '</tr>' +
@@ -463,13 +465,23 @@ function renderStockTableRows() {
   // 🛡️ កំណត់ទទឹងអប្បបរមាកុំឱ្យតារាងច្របាច់ធ្លាក់អក្សរលើទូរស័ព្ទ (អាចរំកិល Scroll បានរលូន)
   var tableEl = tbody.closest('table');
   if (tableEl) {
-    tableEl.style.minWidth = "740px";
+    tableEl.style.minWidth = "880px";
   }
 
   var html = '';
   var rateUSD = (typeof exchangeRateUSD !== 'undefined') ? exchangeRateUSD : 4100;
   var rateTHB = (typeof exchangeRateTHB !== 'undefined') ? exchangeRateTHB : 115;
   var isWebTab = (currentStockViewTab === 'WEB');
+
+  function formatProfitBadge(icon, profitVal, costBase) {
+    var rounded = Math.round(profitVal);
+    var isLoss = rounded < 0;
+    var isZero = rounded === 0;
+    var pctStr = (costBase > 0) ? (' <small class="opacity-75 font-bold">(' + (rounded >= 0 ? '+' : '') + Math.round((rounded / costBase) * 100) + '%)</small>') : '';
+    var cls = isLoss ? 'text-red-600 font-black' : (isZero ? 'text-slate-500 font-bold' : 'text-emerald-700 font-black');
+    var sign = rounded > 0 ? '+៛ ' : (rounded < 0 ? '-៛ ' : '៛ ');
+    return '<div class="' + cls + '">' + icon + ' ' + sign + Math.abs(rounded).toLocaleString() + pctStr + '</div>';
+  }
 
   // 🔢 តម្រៀបទំនិញតាម Tab Web ឬ POS
   var sortedList = allProducts.slice().sort(function(a, b) {
@@ -530,17 +542,45 @@ function renderStockTableRows() {
       costText = rawCost > 0 ? ('៛ ' + costKhr.toLocaleString()) : '-';
     }
 
+    var onlineRoundedKhr = Math.ceil(onlineKhr / 100) * 100;
     var ch = String(p.channel || 'ALL').toUpperCase();
+    var isForPos = (ch === 'ALL' || ch === 'POS');
+    var isForWeb = (ch === 'ALL' || ch === 'ONLINE');
+    var isSelfMade = (p.type === 'ផលិតឯង');
+
+    var costCellHtml = '';
+    if (isSelfMade) {
+      costCellHtml = '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-blue-50 text-blue-700 border border-blue-200">💧 ផលិតឯង</span>';
+    } else if (rawCost > 0) {
+      costCellHtml = '<span class="font-black text-slate-800">' + costText + '</span>';
+    } else {
+      costCellHtml = '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-red-100 text-red-700 border border-red-300">⚠️ ខ្វះថ្លៃដើម</span>';
+    }
+
+    var sellLines = [];
+    if (isForPos) sellLines.push('<div>🚚 ' + prWholesaleText + '</div>');
+    if (isForWeb) sellLines.push('<div>🌐 ' + prOnlineText + '</div>');
+    var sellCellHtml = sellLines.join('');
+
+    var profitCellHtml = '';
+    if (isSelfMade) {
+      profitCellHtml = '<span class="text-[10px] font-bold text-blue-700">💧 ផលិតឯង</span>';
+    } else if (rawCost <= 0) {
+      profitCellHtml = '<span class="text-[10px] text-amber-700 font-bold italic">រង់ចាំថ្លៃដើម</span>';
+    } else {
+      var profitLines = [];
+      if (isForPos) profitLines.push(formatProfitBadge('🚚', wholesaleKhr - costKhr, costKhr));
+      if (isForWeb) profitLines.push(formatProfitBadge('🌐', onlineRoundedKhr - costKhr, costKhr));
+      profitCellHtml = profitLines.join('');
+    }
+
     // 🏷️ ចាក់សោរ whitespace-nowrap inline-flex ដាច់ខាតមិនឱ្យធ្លាក់អក្សរ «ទាំងពីរ» ឡើយ
     var chBadge = (ch === 'ONLINE') ? '<span class="px-2.5 py-0.5 rounded-full text-[9px] font-black bg-sky-100 text-sky-800 border border-sky-300 whitespace-nowrap inline-flex items-center gap-1">🌐 Web</span>' :
                   (ch === 'POS') ? '<span class="px-2.5 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap inline-flex items-center gap-1">🚚 ដេប៉ូ</span>' :
                   '<span class="px-2.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap inline-flex items-center gap-1">🔄 ទាំងពីរ</span>';
 
-    var stockDisplay = (p.type === 'ផលិតឯង') ? '<span class="text-blue-700 font-bold text-xs whitespace-nowrap">-</span>' : 
+    var stockDisplay = isSelfMade ? '<span class="text-blue-700 font-bold text-xs whitespace-nowrap">-</span>' : 
       ('<span class="font-black whitespace-nowrap ' + (parseFloat(p.stock || 0) <= parseFloat(p.min_stock || 5) ? 'text-red-600' : 'text-blue-800') + '">' + p.stock + '</span>');
-
-    var isForPos = (ch === 'ALL' || ch === 'POS');
-    var isForWeb = (ch === 'ALL' || ch === 'ONLINE');
 
     var sortPosNum = (p.sort_order !== null && p.sort_order !== undefined && p.sort_order !== '') ? parseInt(p.sort_order) : 99;
     var sortWebNum = (p.online_sort_order !== null && p.online_sort_order !== undefined && p.online_sort_order !== '') ? parseInt(p.online_sort_order) : sortPosNum;
@@ -572,7 +612,7 @@ function renderStockTableRows() {
 
     // 🏬 ដេប៉ូផ្គត់ផ្គង់
     var depotBadge = '';
-    if (p.type === 'ផលិតឯង') {
+    if (isSelfMade) {
       depotBadge = '<span class="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 inline-flex items-center gap-1 mt-0.5 whitespace-nowrap"><i class="fas fa-droplet text-[8px] text-blue-500"></i> ឃ្លាំង KC</span>';
     } else {
       var dObj = (activePartnerDepots || []).find(d => d.id === p.depot_id);
@@ -592,10 +632,9 @@ function renderStockTableRows() {
         '<br>' + depotBadge + 
       '</td>' +
       '<td class="p-2 text-center whitespace-nowrap">' + chBadge + '</td>' +
-      '<td class="p-2 text-center text-[10.5px] leading-tight whitespace-nowrap">' + 
-        '<div>🚚 ' + prWholesaleText + '</div>' + 
-        '<div class="mt-0.5">🌐 ' + prOnlineText + '</div>' + 
-      '</td>' +
+      '<td class="p-2 text-center text-[10.5px] leading-tight whitespace-nowrap">' + costCellHtml + '</td>' +
+      '<td class="p-2 text-center text-[10.5px] leading-tight whitespace-nowrap space-y-0.5">' + sellCellHtml + '</td>' +
+      '<td class="p-2 text-center text-[10.5px] leading-tight whitespace-nowrap space-y-0.5">' + profitCellHtml + '</td>' +
       '<td class="p-2 text-center whitespace-nowrap">' + stockDisplay + '</td>' +
       '<td class="p-2 text-center whitespace-nowrap"><div class="flex items-center justify-center gap-1.5">' +
         '<button onclick="prepareEditProduct(\'' + p.id + '\')" class="p-1 text-blue-600 hover:text-blue-800" title="កែប្រែ"><i class="fas fa-edit text-xs"></i></button>' +
@@ -604,7 +643,7 @@ function renderStockTableRows() {
     '</tr>';
   });
 
-  tbody.innerHTML = html || '<tr><td colspan="7" class="p-4 text-center text-gray-400 italic">គ្មានទំនិញក្នុងស្តុកឡើយ</td></tr>';
+  tbody.innerHTML = html || '<tr><td colspan="9" class="p-4 text-center text-gray-400 italic">គ្មានទំនិញក្នុងស្តុកឡើយ</td></tr>';
 }
 
 // ⚡ មុខងារចុចរុញទំនិញឡើងលើ ⬆️ ឬចុះក្រោម ⬇️ (ដោះដូរលេខរៀងអូតូ ១ ឃ្លីក គ្មានថ្ងៃស្ទួនលេខឡើយ)
