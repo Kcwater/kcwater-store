@@ -406,6 +406,7 @@ async function fetchSettlementOverviewData() {
           todayTotalSum += remainUnpaid;
           filteredTodayList.push(u);
         }
+      }
     });
 
     if (countEl) countEl.innerText = custSet.size + ' នាក់';
