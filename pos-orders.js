@@ -1111,6 +1111,14 @@ async function executeFinalCompleteDelivery() {
     var rateU = (typeof exchangeRateUSD !== 'undefined') ? exchangeRateUSD : 4100;
     var rateT = (typeof exchangeRateTHB !== 'undefined') ? exchangeRateTHB : 115;
 
+    var onlineDiscMap = {};
+    try {
+      const { data: discRows } = await supabaseClient.from('settings').select('key, value').like('key', 'DISC_%');
+      (discRows || []).forEach(function(r) {
+        onlineDiscMap[r.key.replace('DISC_', '')] = Math.max(0, Math.round(parseFloat(r.value || 0)));
+      });
+    } catch(e) {}
+
     var itemParts = String(itemsText).split(',');
     itemParts.forEach(function(partStr) {
       var rawPart = partStr.trim();
@@ -1157,6 +1165,11 @@ async function executeFinalCompleteDelivery() {
       if (prodCurr === 'USD') unitPriceKhr = Math.ceil(Math.round(rawOnlinePrice * rateU) / 100) * 100;
       else if (prodCurr === 'THB') unitPriceKhr = Math.ceil(Math.round(rawOnlinePrice * rateT) / 100) * 100;
       else unitPriceKhr = Math.ceil(Math.round(rawOnlinePrice) / 100) * 100;
+
+      var prodDiscKhr = (matchedProd && onlineDiscMap[matchedProd.id]) ? onlineDiscMap[matchedProd.id] : 0;
+      if (prodDiscKhr > 0 && unitPriceKhr > 0) {
+        unitPriceKhr = Math.max(0, Math.ceil((unitPriceKhr - prodDiscKhr) / 100) * 100);
+      }
 
       var unitPrice = isFreeGift ? 0 : unitPriceKhr;
       var lineTotal = unitPrice * qty;
