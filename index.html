@@ -2308,11 +2308,11 @@ async function loadStoreOnlineProducts() {
       var modalSticker = '';
       if (hasModalDisc) {
         var mDiscPrefix = (currentLang === 'en') ? '🏷️ Save -' : ((currentLang === 'zh') ? '🏷️ 立减 -' : '🏷️ ចុះ -');
-        modalSticker = '<span class="absolute top-0 left-2 z-10 px-2 py-0.5 rounded-xl bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 text-white text-[10px] font-black shadow-md border border-white -rotate-2">' +
+       modalSticker = '<span style="z-index:20;" class="absolute top-1 left-2 z-20 px-2.5 py-1 rounded-xl bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 text-white text-xs sm:text-sm font-black shadow-lg border-2 border-white -rotate-12 whitespace-nowrap pointer-events-none">' +
           mDiscPrefix + Number(item.discountKhr).toLocaleString() + '៛' +
         '</span>';
       }
-      document.getElementById('modalSvgArea').innerHTML = '<div class="relative w-full h-full flex items-center justify-center">' + modalSticker + item.svg + '</div>';
+      document.getElementById('modalSvgArea').innerHTML = '<div class="relative w-full h-full flex items-center justify-center">' + item.svg + modalSticker + '</div>';
       var titleEl = document.getElementById('modalTitle');
       if (titleEl) {
         titleEl.innerText = localizedName;
