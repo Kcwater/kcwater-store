@@ -4575,14 +4575,16 @@ function shareViaNativeSheet() {
   </div>
   
    <script>
-    // 🧠 LOGIC គ្រប់គ្រងការដំឡើង APP (PWA ENGINE)
+    // 🧠 LOGIC គ្រប់គ្រងការដំឡើង APP (PWA ENGINE - គាំទ្រ TikTok / Telegram / iPhone / Android)
     var deferredPwaPrompt = window.__deferredPwaPrompt || null;
     var isAppInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     var uaStr = (navigator.userAgent || navigator.vendor || window.opera || '').toLowerCase();
     var isIosDevice = /iphone|ipad|ipod/.test(uaStr);
+    var isIosChrome = isIosDevice && uaStr.includes('crios');
     var hasTgMiniAppInit = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
     var isInTelegramApp = uaStr.includes('telegram') || hasTgMiniAppInit;
-    var isInsideInAppBrowser = isInTelegramApp || !!window.__isMetaInApp;
+    var isOtherSocialInApp = uaStr.includes('tiktok') || uaStr.includes('bytedance') || uaStr.includes('musical_ly') || uaStr.includes('line/') || uaStr.includes('zalo');
+    var isInsideInAppBrowser = isInTelegramApp || !!window.__isMetaInApp || isOtherSocialInApp;
     var isFromInstallRedirect = (new URLSearchParams(window.location.search).get('install_app') === '1');
 
     // 📲 ១. ចុះឈ្មោះ Service Worker ភ្លាមៗដើម្បីឱ្យ Chrome បើកសិទ្ធិដំឡើង App
@@ -4612,16 +4614,18 @@ function shareViaNativeSheet() {
       window.__deferredPwaPrompt = e;
       try { localStorage.removeItem('kc_mart_installed'); } catch(err) {}
       if (!isAppInStandaloneMode) {
-        setTimeout(showPwaInstallBanner, 300);
+        setTimeout(showPwaInstallBanner, 250);
       }
     });
 
-    // 📲 ៣. មុខងារបង្ហាញបដា (បង្ហាញពេលមិនទាន់ដំឡើង រួមទាំងក្នុង Telegram & Messenger)
+    // 📲 ៣. មុខងារបង្ហាញបដា (បង្ហាញពេលមិនទាន់ដំឡើង រួមទាំងក្នុង Telegram, Messenger & TikTok)
     async function showPwaInstallBanner() {
       if (isAppInStandaloneMode) return;
       if (sessionStorage.getItem('kc_pwa_dismissed') && !(isFromInstallRedirect && !isInsideInAppBrowser)) return;
 
-      if (!isInsideInAppBrowser && !deferredPwaPrompt && 'getInstalledRelatedApps' in navigator) {
+      var activePrompt = deferredPwaPrompt || window.__deferredPwaPrompt;
+
+      if (!isInsideInAppBrowser && !activePrompt && 'getInstalledRelatedApps' in navigator) {
         try {
           var relatedApps = await navigator.getInstalledRelatedApps();
           var myManifestUrl = window.location.origin + '/manifest.json';
@@ -4637,7 +4641,7 @@ function shareViaNativeSheet() {
             localStorage.removeItem('kc_mart_installed');
           }
         } catch(err) {}
-      } else if (!isInsideInAppBrowser && !deferredPwaPrompt && !isFromInstallRedirect) {
+      } else if (!isInsideInAppBrowser && !activePrompt && !isFromInstallRedirect) {
         try {
           if (localStorage.getItem('kc_mart_installed') === '1') return;
         } catch(err) {}
@@ -4663,13 +4667,15 @@ function shareViaNativeSheet() {
         openPwaIosModal();
         return;
       }
-      if (deferredPwaPrompt) {
-        deferredPwaPrompt.prompt();
-        deferredPwaPrompt.userChoice.then(function(choice) {
+      var activePrompt = deferredPwaPrompt || window.__deferredPwaPrompt;
+      if (activePrompt) {
+        activePrompt.prompt();
+        activePrompt.userChoice.then(function(choice) {
           if (choice.outcome === 'accepted') {
             dismissPwaBanner();
           }
           deferredPwaPrompt = null;
+          window.__deferredPwaPrompt = null;
         });
       } else {
         openPwaIosModal();
@@ -4685,11 +4691,33 @@ function shareViaNativeSheet() {
     function openPwaIosModal() {
       var modal = document.getElementById('pwaIosGuideModal');
       if (!modal) return;
-      if (!isIosDevice) {
-        var iconEl = modal.querySelector('.w-12 i');
-        var titleEl = modal.querySelector('h3');
-        var subEl = modal.querySelector('p');
-        var stepsBox = modal.querySelector('.bg-slate-50');
+      var iconEl = modal.querySelector('.w-12 i');
+      var titleEl = modal.querySelector('h3');
+      var subEl = modal.querySelector('p');
+      var stepsBox = modal.querySelector('.bg-slate-50');
+
+      if (isIosDevice) {
+        if (iconEl) iconEl.className = 'fab fa-apple text-slate-900';
+        if (titleEl) titleEl.innerText = 'ដំឡើង App KC MART លើ iPhone';
+        if (subEl) subEl.innerText = isIosChrome
+          ? 'លើ iPhone Chrome សូមចុចប៊ូតុង Share នៅជ្រុងលើស្តាំ (ឬបើកក្នុង Safari)'
+          : 'ដើម្បីប្រើប្រាស់ពេញអេក្រង់ទូរស័ព្ទ គ្មានរបារ Browser';
+        if (stepsBox) {
+          stepsBox.innerHTML =
+            '<div class="flex items-center gap-2.5">' +
+              '<span class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0">1</span>' +
+              '<span>ចុចសញ្ញា Share <b class="text-blue-600 font-black">⬆️ (នៅបាតក្រោម Safari ឬជ្រុងលើស្តាំ)</b> <span class="text-[10px] text-slate-500 block font-medium">*បើបើកពី Telegram សូមចុចរូបត្រីវិស័យ Safari នៅក្រោមស្តាំសិន</span></span>' +
+            '</div>' +
+            '<div class="flex items-center gap-2.5">' +
+              '<span class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0">2</span>' +
+              '<span>រំកិលចុះក្រោម រើសយក <b class="text-slate-900">«Add to Home Screen ➕»</b></span>' +
+            '</div>' +
+            '<div class="flex items-center gap-2.5">' +
+              '<span class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0">3</span>' +
+              '<span>ចុចពាក្យ <b class="text-emerald-700">«Add (បន្ថែម)»</b> នៅខាងលើស្តាំ ជាការស្រេច!</span>' +
+            '</div>';
+        }
+      } else {
         if (iconEl) iconEl.className = 'fab fa-chrome text-emerald-700';
         if (titleEl) titleEl.innerText = 'ដំឡើង App KC MART លើ Android / Chrome';
         if (subEl) subEl.innerText = 'ដើម្បីប្រើប្រាស់ពេញអេក្រង់ គ្មាន Tab Browser និងគ្មានរូប Google';
@@ -4715,7 +4743,9 @@ function shareViaNativeSheet() {
     function closePwaIosModal() {
       var modal = document.getElementById('pwaIosGuideModal');
       if (modal) modal.classList.add('hidden');
-      dismissPwaBanner();
+      if (isIosDevice || deferredPwaPrompt || window.__deferredPwaPrompt) {
+        dismissPwaBanner();
+      }
     }
 
     // ៥. បង្ហាញបដាដំឡើង App (ភ្លាមៗពេលលោតមកពី Messenger/Telegram និងបង្ហាញក្នុង App ទាំងអស់)
@@ -4725,7 +4755,7 @@ function shareViaNativeSheet() {
         setTimeout(function() {
           showPwaInstallBanner();
           if (isIosDevice) openPwaIosModal();
-        }, 200);
+        }, 250);
       } else if (!sessionStorage.getItem('kc_pwa_dismissed')) {
         setTimeout(showPwaInstallBanner, 1500);
       }
@@ -4742,6 +4772,7 @@ function shareViaNativeSheet() {
       }, false);
     }
   </script>
+  
   <!-- 🔒 ចាក់សោផ្ទៃខាងក្រោយគ្រប់ Popup ទាំងអស់ក្នុង KC MART កុំឱ្យរំកិល -->
   <style>
     html.kc-modal-lock,
