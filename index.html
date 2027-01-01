@@ -2009,8 +2009,7 @@ async function loadStoreOnlineProducts() {
         var discStickerHtml = '';
         if (hasDisc) {
           var discPrefix = (currentLang === 'en') ? '🏷️ -' : ((currentLang === 'zh') ? '🏷️ 减 -' : '🏷️ ចុះ -');
-          discStickerHtml = '<span class="absolute top-1 left-1 z-10 px-1.5 py-0.5 rounded-lg bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 text-white text-[9px] sm:text-[10px] font-black shadow-md border border-white/90 -rotate-2 leading-tight pointer-events-none">' +
-            discPrefix + Number(item.discountKhr).toLocaleString() + '៛' +
+          discStickerHtml = '<span class="absolute top-3 left-1.5 z-10 px-2 py-0.5 rounded-lg bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 text-white text-[9px] sm:text-[10px] font-black shadow-md border border-white/90 -rotate-12 leading-tight pointer-events-none">' +
           '</span>';
         }
 
