@@ -307,7 +307,6 @@ function renderStockModule() {
 
 // 🪙 មុខងារជំនួយគណនាបំប្លែងលុយថៃ ฿ និងដុល្លារ $ ចេញជាលុយខ្មែរ ៛ ភ្លាមៗ (Live Preview)
 function updateProductCostPreviewLive() {
-function updateProductCostPreviewLive() {
   var cuEl = document.getElementById('pCu');
   var coEl = document.getElementById('pCo');
   var prEl = document.getElementById('pPr');
