@@ -1475,16 +1475,27 @@ function renderPOSModule() {
   var paymentSectionHTML = '';
   if (isAdmin || isSeller) {
     paymentSectionHTML = '<div id="posPaymentSectionWrapper"><div class="bg-blue-50/60 p-3 sm:p-4 rounded-2xl border border-blue-200 space-y-2.5 mt-3">' +
-      '<div class="flex justify-between items-center"><span class="text-xs font-bold text-blue-900 uppercase tracking-wider"><i class="fas fa-coins text-blue-600 mr-1.5"></i>ទូទាត់ប្រាក់នៅកន្លែង</span><button onclick="fillExactPOSPay()" class="px-3 py-1 bg-white hover:bg-blue-100 text-blue-700 text-xs font-extrabold rounded-lg border border-blue-300 shadow-2xs active:scale-95 transition">លុយគ្រប់</button></div>' +
+      '<div class="flex justify-between items-center"><span class="text-xs font-bold text-blue-900 uppercase tracking-wider"><i class="fas fa-coins text-blue-600 mr-1.5"></i>ទូទាត់ប្រាក់នៅកន្លែង</span><button type="button" onclick="fillExactPOSPay()" class="px-3 py-1 bg-white hover:bg-blue-100 text-blue-700 text-xs font-extrabold rounded-lg border border-blue-300 shadow-2xs active:scale-95 transition">លុយគ្រប់</button></div>' +
       '<div class="grid grid-cols-2 gap-2 p-1 bg-white rounded-xl border">' +
         '<button type="button" id="btnPosPayCash" onclick="setPosPaymentMethod(\'Cash\')" class="py-2 rounded-lg text-xs font-bold bg-green-700 text-white shadow"><i class="fas fa-money-bill-wave"></i> 💵 លុយសុទ្ធ</button>' +
         '<button type="button" id="btnPosPayAba" onclick="setPosPaymentMethod(\'ABA\')" class="py-2 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200"><i class="fas fa-qrcode"></i> 📱 ស្កេន ABA</button>' +
       '</div>' +
-      '<div class="space-y-1"><label class="text-[10px] font-bold text-gray-500 uppercase">ប្រាក់រៀលទទួល (៛)</label><input type="number" id="pK" oninput="calcPOSChange()" placeholder="0" class="text-center font-black text-xl text-blue-900 bg-white border-2 border-blue-200 rounded-xl focus:border-blue-600 p-2.5 w-full outline-none"></div>' +
-      '<div class="flex gap-1.5 pt-0.5 text-xs">' +
-        '<button onclick="setPOSQuickCash(10000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">10,000</button>' +
-        '<button onclick="setPOSQuickCash(20000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">20,000</button>' +
-        '<button onclick="setPOSQuickCash(50000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">50,000</button>' +
+      '<div class="grid grid-cols-3 gap-1 p-1 bg-white rounded-xl border text-xs font-bold">' +
+        '<button type="button" id="btnPosRecCurr_KHR" onclick="setPosReceiveCurrency(\'KHR\')" class="py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-2xs transition">🇰🇭 ៛ រៀល</button>' +
+        '<button type="button" id="btnPosRecCurr_THB" onclick="setPosReceiveCurrency(\'THB\')" class="py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-black transition">🇹🇭 ฿ បាត</button>' +
+        '<button type="button" id="btnPosRecCurr_USD" onclick="setPosReceiveCurrency(\'USD\')" class="py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-black transition">💵 $ ដុល្លារ</button>' +
+      '</div>' +
+      '<div class="space-y-1">' +
+        '<div class="flex justify-between items-center">' +
+          '<label id="posReceiveCurrLabel" class="text-[10px] font-bold text-gray-500 uppercase">ប្រាក់រៀលទទួល (៛)</label>' +
+          '<span id="posReceiveKhrEquivHint" class="text-[10px] font-black text-blue-700"></span>' +
+        '</div>' +
+        '<input type="number" id="pK" oninput="calcPOSChange()" placeholder="0" class="text-center font-black text-xl text-blue-900 bg-white border-2 border-blue-200 rounded-xl focus:border-blue-600 p-2.5 w-full outline-none">' +
+      '</div>' +
+      '<div id="posQuickCashRow" class="flex gap-1.5 pt-0.5 text-xs">' +
+        '<button type="button" onclick="setPOSQuickCash(10000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">10,000</button>' +
+        '<button type="button" onclick="setPOSQuickCash(20000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">20,000</button>' +
+        '<button type="button" onclick="setPOSQuickCash(50000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">50,000</button>' +
       '</div>' +
       '<div id="posChangeArea" class="rounded-xl transition-all duration-200 hidden"></div>' +
       '<button onclick="openPOSKHQR()" type="button" class="w-full py-2.5 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-xl font-bold text-xs shadow flex items-center justify-center gap-2 active:scale-95 transition"><i class="fas fa-qrcode text-base"></i> បង្ហាញ ABA KHQR</button>' +
@@ -2367,6 +2378,7 @@ async function quickCheckoutSingleItem() {
   }];
 
   currentPosDiscount = { type: 'NONE', value: 0 };
+  if (typeof setPosReceiveCurrency === 'function') setPosReceiveCurrency('KHR');
   if (typeof setPosPaymentMethod === 'function') setPosPaymentMethod('Cash', false);
   closeProductModal();
   renderCart();
@@ -2541,29 +2553,121 @@ function renderCart() {
     }
   }
 
-  totalValEl.innerText = Number(calc.finalTotal).toLocaleString() + " ៛";
+  var rU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
+  var rT = (typeof exchangeRateTHB !== 'undefined' && exchangeRateTHB > 0) ? exchangeRateTHB : 115;
+  var totThb = Math.round(calc.finalTotal / rT);
+  var totUsd = (calc.finalTotal / rU).toFixed(2);
+  totalValEl.innerHTML = '<div class="text-right leading-tight">' +
+    '<div>' + Number(calc.finalTotal).toLocaleString() + ' ៛</div>' +
+    (calc.finalTotal > 0 ? '<div class="text-[10px] sm:text-[11px] font-bold text-slate-600">≈ <span class="text-amber-700">฿ ' + totThb.toLocaleString() + '</span> • <span class="text-blue-700">$ ' + totUsd + '</span></div>' : '') +
+  '</div>';
+
   if (stickyBadge) stickyBadge.innerText = totalQty;
   if (stickySum) stickySum.innerText = cart.length + " មុខ • " + totalQty + " ឯកតា";
   if (stickyTot) stickyTot.innerText = Number(calc.finalTotal).toLocaleString() + " ៛";
   syncPosStickyCartBarVisibility();
   calcPOSChange();
 }
+
+var currentPosReceiveCurr = 'KHR';
+
+function getPosPaidKhr() {
+  var rawStr = String(document.getElementById('pK') ? document.getElementById('pK').value || '' : '').trim().replace(',', '.');
+  var raw = parseFloat(rawStr || 0);
+  if (isNaN(raw) || raw <= 0) return 0;
+  var rU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
+  var rT = (typeof exchangeRateTHB !== 'undefined' && exchangeRateTHB > 0) ? exchangeRateTHB : 115;
+  if (currentPosReceiveCurr === 'THB') return Math.round(raw * rT);
+  if (currentPosReceiveCurr === 'USD') return Math.round(raw * rU);
+  return Math.round(raw);
+}
+
+function setPosReceiveCurrency(curr, keepInputVal) {
+  currentPosReceiveCurr = (curr === 'THB' || curr === 'USD') ? curr : 'KHR';
+  var btnKhr = document.getElementById('btnPosRecCurr_KHR');
+  var btnThb = document.getElementById('btnPosRecCurr_THB');
+  var btnUsd = document.getElementById('btnPosRecCurr_USD');
+  var lblEl = document.getElementById('posReceiveCurrLabel');
+  var pkEl = document.getElementById('pK');
+  var quickRow = document.getElementById('posQuickCashRow');
+
+  if (btnKhr) btnKhr.className = (currentPosReceiveCurr === 'KHR') ? "py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-2xs transition" : "py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-black transition";
+  if (btnThb) btnThb.className = (currentPosReceiveCurr === 'THB') ? "py-1.5 rounded-lg bg-amber-600 text-white font-black shadow-2xs transition" : "py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-black transition";
+  if (btnUsd) btnUsd.className = (currentPosReceiveCurr === 'USD') ? "py-1.5 rounded-lg bg-emerald-600 text-white font-black shadow-2xs transition" : "py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-black transition";
+
+  if (lblEl) {
+    if (currentPosReceiveCurr === 'THB') lblEl.innerText = 'ប្រាក់បាតទទួល (฿)';
+    else if (currentPosReceiveCurr === 'USD') lblEl.innerText = 'ប្រាក់ដុល្លារទទួល ($)';
+    else lblEl.innerText = 'ប្រាក់រៀលទទួល (៛)';
+  }
+
+  if (pkEl) {
+    if (currentPosReceiveCurr === 'THB') pkEl.className = "text-center font-black text-xl text-amber-900 bg-white border-2 border-amber-300 rounded-xl focus:border-amber-600 p-2.5 w-full outline-none";
+    else if (currentPosReceiveCurr === 'USD') pkEl.className = "text-center font-black text-xl text-emerald-900 bg-white border-2 border-emerald-300 rounded-xl focus:border-emerald-600 p-2.5 w-full outline-none";
+    else pkEl.className = "text-center font-black text-xl text-blue-900 bg-white border-2 border-blue-200 rounded-xl focus:border-blue-600 p-2.5 w-full outline-none";
+    if (!keepInputVal) pkEl.value = "";
+  }
+
+  if (quickRow) {
+    if (currentPosReceiveCurr === 'THB') {
+      quickRow.innerHTML =
+        '<button type="button" onclick="setPOSQuickCash(100)" class="flex-1 py-1.5 bg-white hover:bg-amber-50 text-amber-900 font-bold rounded-xl border border-amber-200 shadow-2xs active:scale-95 transition">100 ฿</button>' +
+        '<button type="button" onclick="setPOSQuickCash(500)" class="flex-1 py-1.5 bg-white hover:bg-amber-50 text-amber-900 font-bold rounded-xl border border-amber-200 shadow-2xs active:scale-95 transition">500 ฿</button>' +
+        '<button type="button" onclick="setPOSQuickCash(1000)" class="flex-1 py-1.5 bg-white hover:bg-amber-50 text-amber-900 font-bold rounded-xl border border-amber-200 shadow-2xs active:scale-95 transition">1,000 ฿</button>';
+    } else if (currentPosReceiveCurr === 'USD') {
+      quickRow.innerHTML =
+        '<button type="button" onclick="setPOSQuickCash(5)" class="flex-1 py-1.5 bg-white hover:bg-emerald-50 text-emerald-900 font-bold rounded-xl border border-emerald-200 shadow-2xs active:scale-95 transition">$ 5</button>' +
+        '<button type="button" onclick="setPOSQuickCash(10)" class="flex-1 py-1.5 bg-white hover:bg-emerald-50 text-emerald-900 font-bold rounded-xl border border-emerald-200 shadow-2xs active:scale-95 transition">$ 10</button>' +
+        '<button type="button" onclick="setPOSQuickCash(20)" class="flex-1 py-1.5 bg-white hover:bg-emerald-50 text-emerald-900 font-bold rounded-xl border border-emerald-200 shadow-2xs active:scale-95 transition">$ 20</button>';
+    } else {
+      quickRow.innerHTML =
+        '<button type="button" onclick="setPOSQuickCash(10000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">10,000</button>' +
+        '<button type="button" onclick="setPOSQuickCash(20000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">20,000</button>' +
+        '<button type="button" onclick="setPOSQuickCash(50000)" class="flex-1 py-1.5 bg-white hover:bg-green-50 text-gray-700 font-bold rounded-xl border shadow-2xs active:scale-95 transition">50,000</button>';
+    }
+  }
+
+  calcPOSChange();
+}
+
 function calcPOSChange() {
   var area = document.getElementById('posChangeArea');
-  if (!area) return;
+  var equivHint = document.getElementById('posReceiveKhrEquivHint');
   var calc = getCartCalculations();
-  var paid = parseFloat(document.getElementById('pK') ? document.getElementById('pK').value || 0 : 0);
+  var paid = getPosPaidKhr();
+  var rU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
+  var rT = (typeof exchangeRateTHB !== 'undefined' && exchangeRateTHB > 0) ? exchangeRateTHB : 115;
 
+  if (equivHint) {
+    if (paid > 0 && currentPosReceiveCurr !== 'KHR') {
+      equivHint.innerText = '≈ ៛ ' + paid.toLocaleString();
+    } else {
+      equivHint.innerText = '';
+    }
+  }
+
+  if (!area) return;
   if (calc.finalTotal === 0 || paid === 0) { area.classList.add('hidden'); return; }
   var diff = paid - calc.finalTotal;
 
   if (diff > 0) {
+    var diffSub = (currentPosReceiveCurr === 'THB')
+      ? ('<div class="text-[11px] font-bold text-amber-800 mt-0.5">(≈ ฿ ' + Math.round(diff / rT).toLocaleString() + ')</div>')
+      : ((currentPosReceiveCurr === 'USD')
+        ? ('<div class="text-[11px] font-bold text-blue-700 mt-0.5">(≈ $ ' + (diff / rU).toFixed(2) + ')</div>')
+        : '');
     area.className = 'p-3 rounded-xl font-bold text-center border-2 bg-green-100 text-green-900 border-green-400';
-    area.innerHTML = '<div class="text-[11px] uppercase text-green-700 font-bold mb-0.5">ប្រាក់អាប់ជូនភ្ញៀវវិញ</div><div class="text-lg font-black text-green-800">៛ ' + diff.toLocaleString() + '</div>';
+    area.innerHTML = '<div class="text-[11px] uppercase text-green-700 font-bold mb-0.5">ប្រាក់អាប់ជូនភ្ញៀវវិញ</div><div class="text-lg font-black text-green-800">៛ ' + diff.toLocaleString() + '</div>' + diffSub;
     area.classList.remove('hidden');
   } else if (diff < 0) {
+    var rem = Math.abs(diff);
+    var remSub = (currentPosReceiveCurr === 'THB')
+      ? ('<div class="text-[11px] font-bold text-amber-900 mt-0.5">(≈ ฿ ' + Math.ceil(rem / rT).toLocaleString() + ')</div>')
+      : ((currentPosReceiveCurr === 'USD')
+        ? ('<div class="text-[11px] font-bold text-blue-800 mt-0.5">(≈ $ ' + (rem / rU).toFixed(2) + ')</div>')
+        : '');
     area.className = 'p-3 rounded-xl font-bold text-center border-2 bg-orange-100 text-orange-900 border-orange-400';
-    area.innerHTML = '<div class="text-[11px] uppercase text-orange-700 font-bold mb-0.5">ប្រាក់នៅខ្វះ</div><div class="text-lg font-black text-orange-800">៛ ' + Math.abs(diff).toLocaleString() + '</div>';
+    area.innerHTML = '<div class="text-[11px] uppercase text-orange-700 font-bold mb-0.5">ប្រាក់នៅខ្វះ</div><div class="text-lg font-black text-orange-800">៛ ' + rem.toLocaleString() + '</div>' + remSub;
     area.classList.remove('hidden');
   } else {
     area.className = 'p-2.5 rounded-xl font-bold text-center border-2 bg-blue-100 text-blue-900 border-blue-300';
@@ -2574,7 +2678,22 @@ function calcPOSChange() {
 
 function fillExactPOSPay() {
   var calc = getCartCalculations();
-  if (document.getElementById('pK')) document.getElementById('pK').value = calc.finalTotal > 0 ? calc.finalTotal : "";
+  var pkEl = document.getElementById('pK');
+  if (pkEl) {
+    if (calc.finalTotal <= 0) {
+      pkEl.value = "";
+    } else if (currentPosReceiveCurr === 'THB') {
+      var rT = (typeof exchangeRateTHB !== 'undefined' && exchangeRateTHB > 0) ? exchangeRateTHB : 115;
+      pkEl.value = Math.ceil(calc.finalTotal / rT);
+    } else if (currentPosReceiveCurr === 'USD') {
+      var rU = (typeof exchangeRateUSD !== 'undefined' && exchangeRateUSD > 0) ? exchangeRateUSD : 4100;
+      var usdVal = parseFloat((calc.finalTotal / rU).toFixed(2));
+      if (Math.round(usdVal * rU) < calc.finalTotal) usdVal = parseFloat((usdVal + 0.01).toFixed(2));
+      pkEl.value = usdVal;
+    } else {
+      pkEl.value = calc.finalTotal;
+    }
+  }
   calcPOSChange();
 }
 
@@ -2597,8 +2716,7 @@ function setPosPaymentMethod(mode, shouldOpenQr) {
       if (calc.finalTotal > 0) {
         var pkEl = document.getElementById('pK');
         if (pkEl && (!pkEl.value || parseFloat(pkEl.value) <= 0)) {
-          pkEl.value = calc.finalTotal;
-          calcPOSChange();
+          fillExactPOSPay();
         }
         openPOSKHQR();
       }
@@ -2729,6 +2847,9 @@ async function confirmPosKhqrWalkinSale() {
     btnConfirm.innerHTML = '<i class="fas fa-spinner fa-spin"></i> កំពុងកត់ត្រា...';
   }
 
+  if (typeof setPosReceiveCurrency === 'function') {
+    setPosReceiveCurrency('KHR');
+  }
   if (typeof setPosPaymentMethod === 'function') {
     setPosPaymentMethod('ABA', false);
   } else {
@@ -2827,7 +2948,7 @@ if (isMonthlyCustomer) {
   }
 
   var calc = getCartCalculations();
-  var paid = isDebtWithdrawal ? 0 : parseFloat(document.getElementById('pK') ? document.getElementById('pK').value || 0 : 0);
+  var paid = isDebtWithdrawal ? 0 : (typeof getPosPaidKhr === 'function' ? getPosPaidKhr() : parseFloat(document.getElementById('pK') ? document.getElementById('pK').value || 0 : 0));
   var status = ((isWalkIn && paid >= calc.finalTotal) || calc.finalTotal === 0) ? 'Paid' : 'Unpaid';
 
   var tid = "TR-" + new Date().getTime();
@@ -3007,7 +3128,8 @@ if (isMonthlyCustomer) {
     rC();
     if (document.getElementById('pK')) document.getElementById('pK').value = "";
     if (document.getElementById('posWalkinGuestName')) document.getElementById('posWalkinGuestName').value = "";
-    calcPOSChange();
+    if (typeof setPosReceiveCurrency === 'function') setPosReceiveCurrency('KHR');
+    else calcPOSChange();
     if (typeof setPosPaymentMethod === 'function') setPosPaymentMethod('Cash', false);
 
     var successMsg = isDriverWithdraw ? ("បានកត់ត្រាការដកទឹកចូលគណនីមេ [" + custName + "] ជោគជ័យ!") : 
