@@ -732,6 +732,10 @@ function renderDashRecentTransactionsRows(rows, dateStr) {
     var recBy = safeEsc(t.recorded_by || '');
     var prodName = safeEsc(t.product_name || '-');
     var qtyNum = Number(t.qty || 0).toLocaleString();
+    var rawUnitPrice = parseFloat(t.price || 0);
+    var unitPriceText = (rawUnitPrice < 0)
+      ? ('-៛ ' + Math.abs(rawUnitPrice).toLocaleString())
+      : ('៛ ' + rawUnitPrice.toLocaleString());
     var totNum = Number(t.total || 0).toLocaleString();
 
     var statusBadge = '';
@@ -757,6 +761,7 @@ function renderDashRecentTransactionsRows(rows, dateStr) {
       '</td>' +
       '<td class="p-2.5 font-bold text-blue-900">' + prodName + '</td>' +
       '<td class="p-2.5 text-center font-black text-gray-800">' + qtyNum + '</td>' +
+      '<td class="p-2.5 text-right font-bold text-slate-600 whitespace-nowrap">' + unitPriceText + '</td>' +
       '<td class="p-2.5 text-right font-black text-emerald-700 whitespace-nowrap">៛ ' + totNum + '</td>' +
       '<td class="p-2.5 text-center">' + statusBadge + '</td>' +
     '</tr>';
