@@ -320,8 +320,15 @@
     </div>
   </header>
   
-  <!-- ២. BANNER & TRUST BADGES -->
-  <section class="max-w-md mx-auto px-4 pt-4 pb-2 space-y-3">
+  <!-- ២. SEARCH BAR, BANNER & COMPACT TRUST BAR -->
+  <section class="max-w-md mx-auto px-3 sm:px-4 pt-2.5 pb-1.5 space-y-2">
+    <!-- 🔍 ប្រអប់ស្វែងរកទំនិញរហ័ស (ដាក់ពីលើផ្ទាំងស្លាយ ដូច App ទំនើប) -->
+    <div class="relative">
+      <input type="text" id="catalogSearchInp" oninput="onCatalogSearchInput(this.value)" placeholder="🔍 ស្វែងរកទំនិញ (ឧ៖ កាហ្វេ, មី, ទឹកធុង, 500ml)..." class="w-full bg-white border-2 border-emerald-200 focus:border-emerald-600 rounded-2xl py-2 pl-9 pr-9 text-xs font-bold text-slate-800 placeholder-slate-400 outline-none shadow-xs transition">
+      <i class="fas fa-search absolute left-3 top-2.5 text-emerald-600 text-xs pointer-events-none"></i>
+      <button type="button" id="btnClearCatalogSearch" onclick="clearCatalogSearch()" class="hidden absolute right-3 top-1.5 text-slate-400 hover:text-slate-600 text-base font-bold w-6 h-6 flex items-center justify-center">&times;</button>
+    </div>
+
    <!-- 🌟 ផ្ទាំង Slide ផ្សព្វផ្សាយស្វ័យប្រវត្តិកំពូលទំនើប (Auto Promo Slider) -->
     <div class="relative overflow-hidden rounded-3xl border border-emerald-200/50">
       <div id="promoBannerTrack" class="flex transition-transform duration-500 ease-out">
@@ -401,63 +408,42 @@
       </div>
     </div>
 
-    <!-- ផ្លាកសញ្ញាទំនុកចិត្ត ៣ -->
-    <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="p-2.5 bg-white rounded-2xl border border-slate-100 shadow-2xs space-y-0.5">
-        <i class="fas fa-shield-halved text-emerald-600 text-sm"></i>
-        <div class="text-[10px] font-black text-slate-800" id="tbSafe">សុវត្ថិភាពខ្ពស់</div>
-        <div class="text-[9px] text-slate-400 font-bold">UV & Ozone</div>
-      </div>
-      <div class="p-2.5 bg-white rounded-2xl border border-slate-100 shadow-2xs space-y-0.5">
-        <i class="fas fa-truck-fast text-blue-600 text-sm"></i>
-        <div class="text-[10px] font-black text-slate-800" id="tbSpeed">ដឹកដល់មុខផ្ទះ</div>
-        <div class="text-[9px] text-slate-400 font-bold" id="tbSpeedSub">ក្រុងប៉ោយប៉ែត</div>
-      </div>
-      <div class="p-2.5 bg-white rounded-2xl border border-slate-100 shadow-2xs space-y-0.5">
-        <i class="fas fa-award text-amber-500 text-sm"></i>
-        <div class="text-[10px] font-black text-slate-800" id="tbStandard">ស្តង់ដារជាតិ</div>
-        <div class="text-[9px] text-slate-400 font-bold">KC Pure Water</div>
-      </div>
+    <!-- ផ្លាកសញ្ញាទំនុកចិត្ត ១ ជួរខ្លីស្អាត -->
+    <div class="px-2.5 py-1.5 bg-white rounded-2xl border border-slate-100 shadow-2xs flex items-center justify-between text-[10px] font-black text-slate-700 gap-1">
+      <span class="flex items-center gap-1 truncate"><i class="fas fa-shield-halved text-emerald-600"></i> <span>UV & Ozone</span></span>
+      <span class="text-slate-300 shrink-0">•</span>
+      <span class="flex items-center gap-1 truncate"><i class="fas fa-truck-fast text-blue-600"></i> <span id="tbSpeedSub">ក្រុងប៉ោយប៉ែត</span></span>
+      <span class="text-slate-300 shrink-0">•</span>
+      <span class="flex items-center gap-1 truncate"><i class="fas fa-award text-amber-500"></i> <span id="tbStandard">ស្តង់ដារជាតិ</span></span>
     </div>
 
     <!-- ប្រអប់តាមដានការកុម្ម៉ង់ Live Tracking -->
     <div id="activeOrderCardBox" class="hidden"></div>
-    
-    <!-- កាតកុម្ម៉ង់ម្ដងទៀតសម្រាប់ភ្ញៀវធ្លាប់កុម្ម៉ង់ (1-Click Reorder) -->
-    <div id="quickReorderCardBox" class="hidden p-3 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-300 rounded-2xl flex items-center justify-between gap-2 shadow-2xs animate-in zoom-in duration-200">
-      <div class="flex items-center gap-2 overflow-hidden">
-        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs shadow-xs shrink-0">
-          <i class="fas fa-rotate-right"></i>
-        </div>
-        <div class="overflow-hidden">
-          <span class="text-[10px] text-emerald-800 font-bold block" id="txtReorderTag">ធ្លាប់កុម្ម៉ង់ពីមុន?</span>
-          <b class="text-xs text-slate-800 block truncate" id="quickReorderSummaryText">កុម្ម៉ង់ដូចលើកមុន</b>
-        </div>
+
+    <!-- កាតកុម្ម៉ង់ម្ដងទៀតតូចស្អាត ១ ជួរ (1-Click Reorder) -->
+    <div id="quickReorderCardBox" class="hidden px-2.5 py-1.5 bg-emerald-50/90 border border-emerald-300 rounded-2xl flex items-center justify-between gap-2 shadow-2xs">
+      <div class="flex items-center gap-1.5 min-w-0 flex-1">
+        <i class="fas fa-rotate-right text-emerald-700 text-xs shrink-0"></i>
+        <span class="text-[10px] text-emerald-800 font-black shrink-0" id="txtReorderTag">ធ្លាប់ទិញ៖</span>
+        <b class="text-[11px] text-slate-800 truncate" id="quickReorderSummaryText">កុម្ម៉ង់ដូចលើកមុន</b>
       </div>
-      <button type="button" onclick="execute1ClickReorder()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black shadow-xs active:scale-95 transition flex items-center gap-1 shrink-0">
-        <i class="fas fa-bolt text-[10px] text-yellow-300"></i>
+      <button type="button" onclick="execute1ClickReorder()" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[10px] font-black shadow-2xs active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap">
+        <i class="fas fa-bolt text-[9px] text-yellow-300"></i>
         <span id="txtReorderBtn">កុម្ម៉ង់ម្ដងទៀត</span>
       </button>
     </div>
   </section>
 
   <!-- ៣. បញ្ជីទំនិញ CATALOG -->
-  <section id="catalogSection" class="max-w-md mx-auto px-4 pt-2 space-y-3">
-    <div class="flex justify-between items-center">
-      <h3 class="text-sm font-black text-slate-900 flex items-center gap-1.5" id="txtCatalogTitle">
+  <section id="catalogSection" class="max-w-md mx-auto px-3 sm:px-4 pt-1 space-y-2">
+    <div class="flex justify-between items-center px-0.5">
+      <h3 class="text-xs font-black text-slate-900 flex items-center gap-1.5" id="txtCatalogTitle">
         <i class="fas fa-boxes-stacked text-emerald-600"></i>
-        <span>មុខទំនិញទឹកពិសា (Products)</span>
+        <span>មុខទំនិញចម្រុះ (KC Mart)</span>
       </h3>
-      <span class="text-[11px] font-bold text-emerald-700 cursor-pointer" onclick="filterCatalog('ALL', document.getElementById('catBtn_ALL'))" id="txtCatalogAll">ទាំងអស់</span>
+      <span class="text-[10.5px] font-bold text-emerald-700 cursor-pointer" onclick="filterCatalog('ALL', document.getElementById('catBtn_ALL'))" id="txtCatalogAll">ទាំងអស់</span>
     </div>
-
-    <!-- 🔍 ប្រអប់ស្វែងរកទំនិញរហ័ស (Instant Live Search Bar) -->
-    <div class="relative">
-      <input type="text" id="catalogSearchInp" oninput="onCatalogSearchInput(this.value)" placeholder="🔍 ស្វែងរកទំនិញ (ឧ៖ កាហ្វេ, មី, ទឹកធុង, 500ml)..." class="w-full bg-white border-2 border-emerald-200 focus:border-emerald-600 rounded-2xl py-2.5 pl-9 pr-9 text-xs font-bold text-slate-800 placeholder-slate-400 outline-none shadow-xs transition">
-      <i class="fas fa-search absolute left-3 top-3.5 text-emerald-600 text-xs pointer-events-none"></i>
-      <button type="button" id="btnClearCatalogSearch" onclick="clearCatalogSearch()" class="hidden absolute right-3 top-2 text-slate-400 hover:text-slate-600 text-base font-bold w-6 h-6 flex items-center justify-center">&times;</button>
-    </div>
-
+    
     <!-- របាររើសប្រភេទទំនិញ KC MART (រំកិល Scroll បានរលូន) -->
 <div id="categoryChipsContainer" class="flex gap-2 overflow-x-auto pb-2 text-xs font-bold scroll-smooth" style="-webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab;">
       <button type="button" onclick="filterCatalog('ALL', this)" id="catBtn_ALL" class="cat-chip px-4 py-2 rounded-2xl bg-emerald-700 text-white shadow-xs whitespace-nowrap active:scale-95 transition">ទាំងអស់</button>
@@ -3630,7 +3616,7 @@ function applyCustomSlidesFromSettings(sMap) {
 
     if (promoImg) {
       html += '<div onclick="clickSlidePromo(\'ALL\', \'catBtn_ALL\')" class="min-w-full cursor-pointer select-none overflow-hidden rounded-3xl bg-white">' +
-        '<img src="' + promoImg + '" class="w-full h-auto max-h-44 sm:max-h-48 object-contain bg-white block mx-auto" alt="Promotion">' +
+        '<img src="' + promoImg + '" class="w-full h-auto max-h-60 object-cover object-top block" alt="Promotion">' +
         '<div class="bg-white px-2.5 py-1.5 flex items-center justify-between gap-2 border-t border-rose-100">' +
           '<h2 class="text-[11px] sm:text-xs font-black tracking-tight text-rose-700 truncate flex-1 text-left">🔥 ' + promoText + '</h2>' +
           '<span class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-black text-[9.5px] rounded-xl shrink-0 active:scale-95 transition whitespace-nowrap">' +
@@ -3656,7 +3642,7 @@ function applyCustomSlidesFromSettings(sMap) {
 
     if (imgSrc) {
       html += '<div onclick="clickSlidePromo(\'' + cat + '\', \'catBtn_' + cat + '\')" class="min-w-full cursor-pointer select-none overflow-hidden rounded-3xl bg-white">' +
-        '<img src="' + imgSrc + '" class="w-full h-auto max-h-44 sm:max-h-48 object-contain bg-white block mx-auto" alt="' + titleText + '">' +
+        '<img src="' + imgSrc + '" class="w-full h-auto max-h-60 object-cover object-top block" alt="' + titleText + '">' +
         (titleText ? (
           '<div class="bg-white px-2.5 py-1.5 flex items-center justify-between gap-2 border-t border-slate-100">' +
             '<h2 class="text-[11px] sm:text-xs font-black tracking-tight text-slate-900 truncate flex-1 text-left">' + titleText + '</h2>' +
