@@ -230,7 +230,7 @@
       <div class="p-3 bg-blue-50/70 rounded-2xl border border-blue-200 text-left space-y-1.5">
         <label class="text-[10px] font-black text-blue-900 uppercase block">តម្លៃលក់ក្នុងមួយឯកតា</label>
         <div class="relative">
-          <input type="text" id="modalPriceInput" oninput="onModalPriceInput(this.value)" class="w-full text-center text-xl font-black bg-white py-2.5 rounded-xl border-2 border-blue-300 focus:border-blue-600 text-blue-950 outline-none pr-8">
+          <input type="text" id="modalPriceInput" inputmode="none" data-kc-numpad="1" oninput="onModalPriceInput(this.value)" class="w-full text-center text-xl font-black bg-white py-2.5 rounded-xl border-2 border-blue-300 focus:border-blue-600 text-blue-950 outline-none pr-8">
           <span id="modalCurrencySymbolSuffix" class="absolute right-3 top-3 font-black text-blue-600 text-sm">៛</span>
         </div>
 
@@ -1029,16 +1029,61 @@
         e.preventDefault();
       });
 
+      var hasSeenTouch = false;
+      var numTouchTarget = null;
+      var numTouchStartX = 0;
+      var numTouchStartY = 0;
+      var lastTouchOpenTs = 0;
+
+      function isTouchDeviceMode() {
+        return hasSeenTouch || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      }
+
       document.addEventListener('touchstart', function(e) {
+        hasSeenTouch = true;
         var t = e.target;
-        if (isKcNumericInput(t)) tagNumericInputs(t.parentElement || document);
+        if (isKcNumericInput(t)) {
+          tagNumericInputs(t.parentElement || document);
+          if (e.touches && e.touches.length === 1) {
+            numTouchTarget = t;
+            numTouchStartX = e.touches[0].clientX;
+            numTouchStartY = e.touches[0].clientY;
+          }
+        } else {
+          numTouchTarget = null;
+        }
       }, { passive: true, capture: true });
+
+      document.addEventListener('touchend', function(e) {
+        if (!numTouchTarget) return;
+        var t = numTouchTarget;
+        numTouchTarget = null;
+        if (!isKcNumericInput(t)) return;
+        var ct = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+        if (ct && Math.hypot(ct.clientX - numTouchStartX, ct.clientY - numTouchStartY) > 14) return;
+
+        // 🚫 ទប់ស្កាត់ក្តាចុចដើមលើទូរស័ព្ទ ១០០% ហើយបើកក្តាចុចលេខ KC ភ្លាមៗ
+        e.preventDefault();
+        lastTouchOpenTs = Date.now();
+        openKcNumKeypad(t);
+      }, { passive: false, capture: true });
 
       document.addEventListener('click', function(e) {
         var t = e.target;
         if (t && t.closest && t.closest('#kcNumKeypad')) return;
         if (isKcNumericInput(t)) {
+          if (Date.now() - lastTouchOpenTs < 400) return;
           openKcNumKeypad(t);
+          return;
+        }
+        // 🔄 បើចុចប្តូររូបិយប័ណ្ណ (៛ / ฿ / $) ពេលកំពុងបើកក្តាចុចលើតម្លៃ ➔ រក្សាក្តាចុចឱ្យនៅបើកដដែល
+        if (activeInp && activeInp.id === 'modalPriceInput' && t && t.closest && t.closest('#btnModalCurr_KHR, #btnModalCurr_THB, #btnModalCurr_USD')) {
+          var keepInp = activeInp;
+          setTimeout(function() {
+            if (keepInp && keepInp.isConnected && !keepInp.closest('.hidden')) {
+              openKcNumKeypad(keepInp);
+            }
+          }, 20);
           return;
         }
         if (activeInp) {
@@ -1049,8 +1094,16 @@
       document.addEventListener('focusin', function(e) {
         var t = e.target;
         if (t && t.closest && t.closest('#kcNumKeypad')) return;
-        if (!isKcNumericInput(t) && activeInp) {
-          closeKcNumKeypad(false);
+        if (isKcNumericInput(t)) {
+          tagNumericInputs(t.parentElement || document);
+          if (isTouchDeviceMode()) {
+            try { t.blur(); } catch(err) {}
+          }
+          return;
+        }
+        // 🛡️ បិទក្តាចុច KC តែពេលចុចចូលប្រអប់វាយអក្សរ/ជម្រើស (មិនបិទពេលចុចប៊ូតុង ដើម្បីកុំឱ្យរំកិលផ្ទាំងមុន click ត្រូវចុច ២ ដង)
+        if (activeInp && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+          closeKcNumKeypad(true);
         }
       });
 
