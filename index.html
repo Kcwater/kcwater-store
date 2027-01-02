@@ -2010,6 +2010,7 @@ async function loadStoreOnlineProducts() {
         if (hasDisc) {
           var discPrefix = (currentLang === 'en') ? '🏷️ -' : ((currentLang === 'zh') ? '🏷️ 减 -' : '🏷️ ចុះ -');
           discStickerHtml = '<span style="z-index:20;" class="absolute top-3 left-1 z-20 px-2 py-0.5 rounded-lg bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 text-white text-[10.5px] sm:text-xs font-black shadow-lg border-2 border-white -rotate-12 leading-tight whitespace-nowrap pointer-events-none">' +
+            discPrefix + Number(item.discountKhr).toLocaleString() + '៛' +
           '</span>';
         }
 
@@ -2049,10 +2050,11 @@ async function loadStoreOnlineProducts() {
             badgeLabel +
             favBtn +
           '</div>' +
-          '<div class="relative w-full h-24 sm:h-28 flex items-center justify-center p-1.5 my-0.5 bg-slate-50/90 rounded-xl overflow-hidden border border-slate-100 group-hover:bg-emerald-50/40 transition">' +'<div class="relative w-full h-24 sm:h-28 flex items-center justify-center p-1.5 my-0.5 bg-slate-50/90 rounded-xl overflow-hidden border border-slate-100 group-hover:bg-emerald-50/40 transition">' + 
-            item.svg + 
+          '<div class="relative w-full h-24 sm:h-28 flex items-center justify-center p-1.5 my-0.5 bg-slate-50/90 rounded-xl overflow-hidden border border-slate-100 group-hover:bg-emerald-50/40 transition">' +
+            item.svg +
             discStickerHtml +
-          '</div>' +          '<div class="text-left px-0.5 mt-1.5 mb-1">' +
+          '</div>' +
+          '<div class="text-left px-0.5 mt-1.5 mb-1">' +
             '<h4 data-trans-key="' + String(item.raw_name || '').replace(/"/g, '&quot;') + '" class="text-[10px] sm:text-xs font-black text-slate-800 line-clamp-2 h-7 sm:h-8 leading-snug group-hover:text-emerald-700 transition">' + localizedName + '</h4>' +
           '</div>' +
           '<div class="flex items-center justify-between pt-1.5 border-t border-slate-100 mt-auto">' +
