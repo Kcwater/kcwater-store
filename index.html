@@ -323,7 +323,7 @@
   <!-- ២. BANNER & TRUST BADGES -->
   <section class="max-w-md mx-auto px-4 pt-4 pb-2 space-y-3">
    <!-- 🌟 ផ្ទាំង Slide ផ្សព្វផ្សាយស្វ័យប្រវត្តិកំពូលទំនើប (Auto Promo Slider) -->
-    <div class="relative overflow-hidden rounded-3xl shadow-xl border border-emerald-200/50">
+    <div class="relative overflow-hidden rounded-3xl border border-emerald-200/50">
       <div id="promoBannerTrack" class="flex transition-transform duration-500 ease-out">
         
         <!-- Slide 1: ទឹកពិសាបរិសុទ្ធ -->
@@ -3628,7 +3628,7 @@ function applyCustomSlidesFromSettings(sMap) {
     var promoText = sMap['Promo_Banner_Text'] || '🎁 កំពុងមានកម្មវិធី Promotion ពិសេស!';
     var promoImg = sMap['Promo_Banner_Img'] || '';
 
-    html += '<div onclick="clickSlidePromo(\'ALL\', \'catBtn_ALL\')" class="min-w-full h-48 sm:h-56 relative cursor-pointer select-none overflow-hidden rounded-3xl shadow-xl border border-red-500/30 bg-slate-950">' +
+   html += '<div onclick="clickSlidePromo(\'ALL\', \'catBtn_ALL\')" class="min-w-full h-48 sm:h-56 relative cursor-pointer select-none overflow-hidden rounded-3xl">' +
       (promoImg ? '<img src="' + promoImg + '" class="w-full h-full object-cover absolute inset-0 transition-transform duration-500 hover:scale-105" alt="Promotion">' : '<div class="w-full h-full bg-gradient-to-r from-red-950 via-rose-900 to-amber-950 flex items-center justify-center"><i class="fas fa-gift text-6xl text-amber-300 animate-bounce"></i></div>') +
       '<div class="absolute inset-0 flex flex-col justify-between p-3 sm:p-4 pointer-events-none">' +
         '<div class="flex justify-between items-start pointer-events-auto">' +
@@ -3636,7 +3636,7 @@ function applyCustomSlidesFromSettings(sMap) {
             '🔥 PROMOTION ពិសេស' +
           '</span>' +
         '</div>' +
-        '<div class="p-2 sm:p-2.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-between gap-2 text-white pointer-events-auto shadow-lg">' +
+        '<div class="p-2 sm:p-2.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-between gap-2 text-white pointer-events-auto">' +
           '<div class="min-w-0 flex-1 text-left">' +
             '<h2 class="text-xs sm:text-sm font-black tracking-tight text-amber-200 truncate">' + promoText + '</h2>' +
             '<p class="text-[9.5px] text-slate-200 truncate mt-0.5">កុម្ម៉ង់ឥឡូវនេះដើម្បីទទួលបានកាដូថែម Free ដល់មុខផ្ទះ!</p>' +
@@ -3655,7 +3655,7 @@ function applyCustomSlidesFromSettings(sMap) {
     var bgGrad = bgGradients[idx % bgGradients.length];
     var imgSrc = s.img && s.img.trim() ? s.img : '';
 
-    html += '<div onclick="clickSlidePromo(\'' + cat + '\', \'catBtn_' + cat + '\')" class="min-w-full h-48 sm:h-56 relative cursor-pointer select-none overflow-hidden rounded-3xl shadow-xl border border-white/10 bg-slate-950">' +
+    html += '<div onclick="clickSlidePromo(\'' + cat + '\', \'catBtn_' + cat + '\')" class="min-w-full h-48 sm:h-56 relative cursor-pointer select-none overflow-hidden rounded-3xl">' +
       (imgSrc ? '<img src="' + imgSrc + '" class="w-full h-full object-cover absolute inset-0 transition-transform duration-500 hover:scale-105" alt="' + (s.title || '') + '">' : '<div class="w-full h-full bg-gradient-to-r ' + bgGrad + ' flex items-center justify-center"><i class="fas fa-boxes-stacked text-6xl text-white/20"></i></div>') +
       '<div class="absolute inset-0 flex flex-col justify-between p-3 sm:p-4 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none">' +
         '<div class="flex justify-between items-start pointer-events-auto">' +
@@ -3664,7 +3664,7 @@ function applyCustomSlidesFromSettings(sMap) {
             '<span class="truncate">' + (s.tag || 'KC MART') + '</span>' +
           '</span>' +
         '</div>' +
-        '<div class="p-2 sm:p-2.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-between gap-2 text-white pointer-events-auto shadow-lg">' +
+        '<div class="p-2 sm:p-2.5 rounded-2xl bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-between gap-2 text-white pointer-events-auto">' +
           '<div class="min-w-0 flex-1 text-left">' +
             '<h2 class="text-xs sm:text-sm font-black tracking-tight text-white truncate drop-shadow">' + (s.title || '') + '</h2>' +
             '<p class="text-[9.5px] text-slate-200 truncate mt-0.5">' + (s.desc || '') + '</p>' +
