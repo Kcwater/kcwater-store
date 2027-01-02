@@ -3545,15 +3545,7 @@ async function loadStoreSettingsFromSupabase() {
     }
 
     // ៦. កំណត់ប្រព័ន្ធ Promotion
-    var promoStatus = (sMap['Promo_Status'] || "OFF").toUpperCase();
-    var startTimeStr = sMap['Promo_Start_Time'] || '';
-    var endTimeStr = sMap['Promo_End_Time'] || '';
-    var isPromoTimeValid = true;
-
-    if (startTimeStr && new Date() < new Date(startTimeStr)) isPromoTimeValid = false;
-    if (endTimeStr && new Date() > new Date(endTimeStr)) isPromoTimeValid = false;
-
-    if (promoStatus === 'ON' && isPromoTimeValid) {
+    if (isStorePromoScheduleActive(sMap)) {
       var promoRulesArr = [];
       try { promoRulesArr = JSON.parse(sMap['Promo_Rules'] || '[]'); } catch(e) { promoRulesArr = []; }
 
@@ -3577,7 +3569,30 @@ async function loadStoreSettingsFromSupabase() {
   }
 }
 
-   // 🌟 មុខងារបង្ហាញស្លាយតាមប៊ូតុង ON/OFF (ស្លាយណា OFF គឺលាក់ចោលភ្លាម ១០០%)
+   function parseCambodiaPromoDate(dtStr) {
+  if (!dtStr || !String(dtStr).trim()) return null;
+  var s = String(dtStr).trim();
+  if (!/[Zz]|[+-]\d{2}:?\d{2}$/.test(s)) {
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) s += ':00';
+    s += '+07:00';
+  }
+  var d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function isStorePromoScheduleActive(sMap) {
+  if (!sMap) return false;
+  var st = String(sMap['Promo_Status'] || 'OFF').toUpperCase();
+  if (st !== 'ON') return false;
+  var now = new Date();
+  var startDt = parseCambodiaPromoDate(sMap['Promo_Start_Time']);
+  var endDt = parseCambodiaPromoDate(sMap['Promo_End_Time']);
+  if (startDt && now < startDt) return false;
+  if (endDt && now > endDt) return false;
+  return true;
+}
+
+// 🌟 មុខងារបង្ហាញស្លាយតាមប៊ូតុង ON/OFF (ស្លាយណា OFF គឺលាក់ចោលភ្លាម ១០០%)
 function applyCustomSlidesFromSettings(sMap) {
   var track = document.getElementById('promoBannerTrack');
   if (!track) return;
@@ -3609,8 +3624,7 @@ function applyCustomSlidesFromSettings(sMap) {
   var html = '';
 
   // 🎁 ២. បញ្ចូលស្លាយ PROMOTION (ប្រសិនបើ Admin បើក ON ក្នុង Settings)
-  var promoStatus = (sMap['Promo_Status'] || "OFF").toUpperCase();
-  if (promoStatus === 'ON') {
+  if (isStorePromoScheduleActive(sMap)) {
     var promoText = sMap['Promo_Banner_Text'] || '🎁 កំពុងមានកម្មវិធី Promotion ពិសេស!';
     var promoImg = sMap['Promo_Banner_Img'] || '';
 
